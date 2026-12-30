@@ -8,7 +8,7 @@ The connected unit identifies as USB VID `2972`, PID `0126`, revision `0130`, pr
 
 Input/output buffers are 64 bytes including report ID. Settings use ID `07`, leaving 63 bytes for the frame. ID `4B` also occurs in the descriptor but is not used by this app.
 
-On the tested Windows system, `HidD_SetOutputReport` control transfers produced replies; ordinary interrupt-output writes did not. The transport keeps an overlapped input read pending, serializes commands, spaces output reports by at least 100 ms, and waits up to two seconds for a matching GET reply. This path uses the existing HID interface without installing an audio driver.
+On the tested Windows system, `HidD_SetOutputReport` control transfers produced replies; ordinary interrupt-output writes did not. The transport keeps an overlapped input read pending, serializes commands, and spaces output reports by at least 100 ms. Each GET exchange and SET write has an internal two-second timeout that surfaces as `TimeoutException`; caller cancellation remains `OperationCanceledException`. A native control transfer that has not completed when the timeout expires marks the transport unavailable, so later requests fail and the app must reconnect; disposal detaches from a still-pending transfer instead of waiting indefinitely, deferring handle cleanup until the transfer returns. Before a GET request is written, after the pacing delay, queued input reports are drained. Replies whose device response counter is duplicate or older than the last accepted counter are rejected. After a GET timeout, the client sends a different read-only probe command (9 or 11) and consumes its reply; a late reply from the timed-out command is rejected by the probe predicate and by the response-counter ordering before the next user request. This assumes replies advance the device counter in order; an out-of-order late reply with a higher counter than the probe remains a residual hardware-unvalidated case. If the probe itself cannot complete, late-reply recovery also remains unvalidated. This path uses the existing HID interface without installing an audio driver.
 
 ## Framing
 
@@ -38,10 +38,12 @@ The device uses its own response counter instead of echoing the outbound sequenc
 
 Ordinary replies carry CRC and `EE`, which the parser checks. Bytes beyond the expected frame may contain stale data and are ignored. Two narrow exceptions were observed:
 
-- **Version, command 11:** a full report declares three numeric payload bytes, `01 03 00`, without a normal CRC/`EE` trailer. Remaining bytes can be stale. The parser permits this shape for command 11 with a three-byte payload and 64-byte report.
+- **Version, command 11:** a full report declares three numeric payload bytes, `01 03 00`, without a normal CRC/`EE` trailer. Remaining bytes can be stale. The parser permits this shape only for command 11 with a three-byte payload and 64-byte report, and only when each payload byte is at most 99; other three-byte payloads are rejected.
 - **Slot name, command 48:** the reply declares nine payload bytes: slot plus eight name bytes. An extra `EE` appears between payload and CRC; the CRC includes it, and a final `EE` follows. The alternative trailer is verified rather than accepting unchecked name data.
 
 With EQ off (`240`), command 21 returned the requested index followed by zero-valued gain, frequency, Q, and filter fields. Zero frequency/Q indicate inactive parameters, not an editable saved curve. These replies do not establish the contents of a saved user slot. Captured reports in `hardware-readback.log` provide regression fixtures.
+
+A malformed reply for an individual control (for example an unexpected sample-rate length or an invalid slot-name payload) is isolated to that control and marks it unavailable; it does not by itself drop the connection. Transport read/write failures and a failed status poll still disconnect.
 
 ## Scalar commands
 
@@ -108,4 +110,4 @@ Other filter types retain Q. The mapping follows [original Melody measurements](
 
 ## Remaining validation
 
-The read-only evidence establishes transport behavior and returned settings on one firmware 1.3.0 unit. Setter encodings are reference-derived; hardware writes, saved EQ persistence, mode changes, and reset remain untested. Brightness, display timeout, and orientation are firmware-menu observations without established remote commands. Native firmware flashing is outside this implementation.
+The read-only evidence establishes transport behavior and returned settings on one firmware 1.3.0 unit. Setter encodings are reference-derived; hardware writes, saved EQ persistence, mode changes, and reset remain untested. The timeout, transport-fault, drain, duplicate-counter, probe-resynchronization, and bounded-disposal behavior is covered by simulated checks, not by hardware fault injection; real driver stalls and recovery after an incomplete transfer remain unvalidated. Brightness, display timeout, and orientation are firmware-menu observations without established remote commands. Native firmware flashing is outside this implementation.

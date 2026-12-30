@@ -8,7 +8,7 @@ The app reads device settings, stages edits behind an explicit **Apply** action,
 
 Read-only HID communication with a connected Melody running firmware **1.3.0** has been verified on Windows. The source includes the GUI and automated checks for protocol replies, input validation, staging, Q display conversion, and simulated write/readback behavior.
 
-The self-contained Windows x64 package builds successfully. All **30 automated checks** pass. The WPF interface was rendered offscreen in disconnected, connected, sound, EQ, and app-settings states; its device read confirmed all 12 scalar controls, and the log confirmed no setting writes. See [validation details](docs/VALIDATION.md).
+The self-contained Windows x64 package builds successfully. All **50 automated check groups** pass. The WPF interface was rendered offscreen in disconnected, connected, sound, EQ, and app-settings states; its device read confirmed all 12 scalar controls, and the log confirmed no setting writes. See [validation details](docs/VALIDATION.md).
 
 Device-setting writes, EQ persistence, USB-mode changes, and factory reset have **not** been tested on hardware. Interactive desktop behavior remains to be checked. Active-value readback does not establish persistence across reconnection or a power cycle.
 
@@ -49,16 +49,16 @@ This conversion follows [original Melody measurements](https://eqpractice.pp.ua/
 
 ## Building
 
-Use Windows x64 with the **.NET 10 SDK** and Windows Desktop targeting support. From the repository root:
+Use Windows x64 with the **.NET 10 SDK** (version **10.0.404**, pinned by `global.json`) and Windows Desktop targeting support. From the repository root:
 
 ```powershell
-.uild.ps1
+.\build.ps1
 ```
 
 The script restores dependencies, runs the automated checks, and publishes the runtime-bundled app with documentation and SHA-256 checksums. GitHub Actions runs the same script and uploads the ZIP and checksums as a build artifact. To use an already populated local NuGet feed/cache without downloading dependencies:
 
 ```powershell
-.uild.ps1 -Offline
+.\build.ps1 -Offline
 ```
 
 The local offline packages are prerequisites and are not committed. A fresh checkout needs an online restore or a separately populated local feed before an offline build can succeed.

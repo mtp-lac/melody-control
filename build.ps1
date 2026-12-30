@@ -102,6 +102,7 @@ try {
     New-Item -ItemType Directory -Path $packageDocs -Force | Out-Null
     Get-ChildItem -LiteralPath (Join-Path $repoRoot 'docs') -Filter '*.md' -File | Copy-Item -Destination $packageDocs
     Copy-Item -LiteralPath (Join-Path $repoRoot 'docs/reference-inputs.json') -Destination $packageDocs
+    Copy-Item -LiteralPath (Join-Path $repoRoot 'docs/hardware-readback.log') -Destination $packageDocs
     Compress-Archive -LiteralPath $publishDirectory -DestinationPath $zipPath -CompressionLevel Optimal -Force
 
     $exeHash = (Get-FileHash -LiteralPath $executable -Algorithm SHA256).Hash.ToLowerInvariant()

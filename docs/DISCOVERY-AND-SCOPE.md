@@ -106,6 +106,6 @@ Offsets are file offsets in the supplied image. Strings establish that labels ex
 
 ## Validation status
 
-Completed evidence includes device discovery and handle access, read-only exchanges with firmware 1.3.0, captured-reply parsing, and 30 passing protocol, input, staging, Q, preset, and simulated-device workflow checks. The runtime-bundled portable x64 package builds successfully. Offscreen WPF rendering and a read-only smoke run confirmed all 12 scalar controls, preservation of Q/pending edits when switching display mode, and no setting writes. See [VALIDATION.md](VALIDATION.md).
+Completed evidence includes device discovery and handle access, read-only exchanges with firmware 1.3.0, captured-reply parsing, and 50 passing protocol, input, staging, Q, preset, and simulated-device workflow checks. The runtime-bundled portable x64 package builds successfully. Offscreen WPF rendering and a read-only smoke run confirmed all 12 scalar controls, preservation of Q/pending edits when switching display mode, and no setting writes. See [VALIDATION.md](VALIDATION.md).
 
 Remaining validation includes interactive GUI behavior and actual writes/readback. User EQ persistence, negative-balance writes, USB-mode changes, and reset have not been hardware-tested. No audio setting, indicator setting, reset, firmware update, or USB-mode switch was sent during read-only validation.
