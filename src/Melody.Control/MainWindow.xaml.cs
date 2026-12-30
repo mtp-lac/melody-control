@@ -18,9 +18,7 @@ public partial class MainWindow : Window
     private bool _closing, _closed;
     public MainWindow(bool autoConnect)
     {
-        App.TraceStartup("Initializing main window XAML");
         InitializeComponent(); DataContext = Model;
-        App.TraceStartup("Main window XAML initialized");
         Loaded += async (_, _) => { _timer.Start(); if (autoConnect) await Model.RunAsync("Connecting to Melody…", Model.ConnectAsync, false); };
         _timer.Tick += async (_, _) =>
         {
