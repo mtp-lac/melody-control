@@ -356,8 +356,11 @@ public sealed class MainViewModel : Observable
     {
         var settings = Settings.Where(s => s.Supported).ToDictionary(s => s.Definition.Command, s => s.Value);
         bool userCurve = _eqPreset is >= 160 and <= 162;
-        var bands = HasEqData && userCurve ? Bands.Select(b => b.TryBuild(out var value, out var error) ? value! : throw new InvalidDataException(error)).ToArray() : null;
-        var document = new PresetDocument(1, DeviceProfile.Model, Path.GetFileNameWithoutExtension(path), settings, _eqSupported ? _eqPreset : null, _masterSupported && userCurve ? _masterGain : null, bands, SlotNames.Where(s => s.Supported).ToDictionary(s => s.Slot, s => s.Name));
+        bool curveBelongsToSelection = !EqPresetDirty || _localCurve;
+        if (!curveBelongsToSelection && Bands.Any(b => b.IsDirty))
+            throw new InvalidDataException("Discard the old band's edits or copy the curve to a user slot before exporting a different preset selection.");
+        var bands = HasEqData && userCurve && curveBelongsToSelection ? Bands.Select(b => b.TryBuild(out var value, out var error) ? value! : throw new InvalidDataException(error)).ToArray() : null;
+        var document = new PresetDocument(1, DeviceProfile.Model, Path.GetFileNameWithoutExtension(path), settings, _eqSupported ? _eqPreset : null, _masterSupported && userCurve && (curveBelongsToSelection || MasterDirty) ? _masterGain : null, bands, SlotNames.Where(s => s.Supported).ToDictionary(s => s.Slot, s => s.Name));
         document.Save(path); Status = "Preset saved to file. Device values and Q remain in FiiO units.";
     }
     public async Task ResetAsync()

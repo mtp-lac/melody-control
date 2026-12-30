@@ -148,6 +148,20 @@ internal static class WorkflowChecks
             }
             finally { File.Delete(path); await vm.ShutdownAsync(); }
         });
+        await check("staged EQ selection export cannot attach the previously read curve", async () =>
+        {
+            var device = new SimulatedDevice(); device.Values[22] = 160; device.MasterGain = -3;
+            var vm = Create(new SimulatedConnections(device)); var path = TemporaryPreset();
+            try
+            {
+                await vm.ConnectAsync(); vm.EqPreset = 161; vm.SavePreset(path); var saved = PresetDocument.Load(path);
+                Assert(saved.EqPreset == 161 && saved.Bands is null && saved.MasterGain is null, "Selection was paired with the old curve");
+                Assert(device.Writes.Count == 0, "Export wrote to the device");
+                vm.Revert(); vm.Bands[0].Gain = -2; vm.EqPreset = 161;
+                try { vm.SavePreset(path); throw new Exception("Conflicting curve export accepted"); } catch (InvalidDataException) { }
+            }
+            finally { File.Delete(path); await vm.ShutdownAsync(); }
+        });
     }
     private static string TemporaryPreset() => Path.Combine(Path.GetTempPath(), "melody-workflow-" + Guid.NewGuid() + ".json");
     private static PresetDocument FullPreset() => new(1, DeviceProfile.Model, "Workflow curve", new() { [6] = 1 }, 160, -2,
