@@ -43,6 +43,8 @@ public sealed record EqBand(int Index, int Frequency, double Gain, double Q, int
     {
         if (Index is < 0 or > 9 || Frequency is < 20 or > 20000 || !double.IsFinite(Gain) || Gain is < -12 or > 12 || !double.IsFinite(Q) || Q is < 0.25 or > 8 || Filter is < 0 or > 6)
             throw new InvalidDataException($"Invalid parameters for EQ band {Index + 1}.");
+        if (!Protocol.IsRepresentable(Gain, 10) || !Protocol.IsRepresentable(Q, 100))
+            throw new InvalidDataException($"EQ band {Index + 1} requires gain in 0.1 dB steps and Q in 0.01 device-unit steps.");
     }
 }
 
@@ -62,7 +64,7 @@ public sealed record PresetDocument(int SchemaVersion, string DeviceModel, strin
         if (MasterGain.HasValue) Protocol.GainPayload(MasterGain.Value);
         if (Bands is not null)
         {
-            if (Bands.Length != 10 || Bands.Select(b => b.Index).Distinct().Count() != 10) throw new InvalidDataException("A complete EQ has ten distinct bands.");
+            if (Bands.Length != 10 || Bands.Any(b => b is null) || Bands.Select(b => b.Index).Distinct().Count() != 10) throw new InvalidDataException("A complete EQ has ten distinct, non-null bands.");
             foreach (var band in Bands) band.Validate();
         }
         if (SlotNames is not null) foreach (var (slot, name) in SlotNames) Protocol.NamePayload(slot, name);

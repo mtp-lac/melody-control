@@ -124,6 +124,8 @@ try
 catch (Exception e) { failures.Add(e.Message); Console.WriteLine("FAIL client workflow: " + e); }
 
 await WorkflowChecks.ConnectionsAsync(CheckAsync);
+PresetValidationChecks.Run(Check);
+await WorkflowChecks.EqAsync(CheckAsync);
 Console.WriteLine($"\n{count - failures.Count}/{count} checks passed.");
 foreach (var failure in failures) Console.WriteLine(failure);
 return failures.Count == 0 ? 0 : 1;

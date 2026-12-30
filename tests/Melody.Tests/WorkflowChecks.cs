@@ -60,6 +60,98 @@ internal static class WorkflowChecks
             finally { await vm.ShutdownAsync(); }
         });
     }
+    public static async Task EqAsync(Func<string, Func<Task>, Task> check)
+    {
+        await check("unsupported preset capabilities reject the complete import before staging", async () =>
+        {
+            foreach (byte unsupported in new byte[] { 21, 22, 23, 48 })
+            {
+                var device = new SimulatedDevice(); device.UnsupportedReads.Add(unsupported);
+                var vm = Create(new SimulatedConnections(device));
+                var path = TemporaryPreset();
+                try
+                {
+                    await vm.ConnectAsync(); Assert(vm.PendingCount == 0, "Unexpected initial edits");
+                    FullPreset().Save(path);
+                    try { vm.LoadPreset(path); throw new Exception("Unsupported import accepted"); } catch (InvalidDataException) { }
+                    Assert(vm.PendingCount == 0 && device.Writes.Count == 0, "Rejected import partially staged or wrote settings");
+                    if (unsupported is 21 or 22 or 23) Assert(!vm.CanCreateCurve && !vm.CanCopyCurve, "Unsupported curve action stayed enabled");
+                }
+                finally { File.Delete(path); await vm.ShutdownAsync(); }
+            }
+        });
+        await check("user preset stages without writes and applies a fully verified curve", async () =>
+        {
+            var device = new SimulatedDevice(); var vm = Create(new SimulatedConnections(device)); var path = TemporaryPreset();
+            try
+            {
+                await vm.ConnectAsync(); FullPreset().Save(path); vm.LoadPreset(path);
+                Assert(vm.HasPending && vm.EqPreset == 160 && device.Writes.Count == 0, "Import did not remain local");
+                await vm.ApplyAsync();
+                Assert(vm.PendingCount == 0 && device.Values[22] == 160 && device.MasterGain == -2, "Applied curve did not verify");
+                Assert(device.Bands.All(b => b.Q == 1.41 && b.Gain == -3), "Curve parameters changed");
+                Assert(device.Writes.Count(c => c == 21) == 10 && device.Writes.Contains(25), "Curve was not saved");
+            }
+            finally { File.Delete(path); await vm.ShutdownAsync(); }
+        });
+        await check("post-save master gain mismatch remains pending and fails Apply", async () =>
+        {
+            var device = new SimulatedDevice { ChangeMasterOnSave = true }; device.Values[22] = 160;
+            var vm = Create(new SimulatedConnections(device));
+            try
+            {
+                await vm.ConnectAsync(); vm.MasterGain = -2;
+                await ExpectAsync<IOException>(vm.ApplyAsync);
+                Assert(vm.MasterDirty && vm.MasterGain == -2 && vm.HasPending, "Unverified desired gain was discarded");
+                Assert(device.MasterGain == 0, "Fixture did not exercise post-save change");
+            }
+            finally { await vm.ShutdownAsync(); }
+        });
+        await check("native editor precision fails before any device write", async () =>
+        {
+            var device = new SimulatedDevice(); device.Values[22] = 160; var vm = Create(new SimulatedConnections(device));
+            try
+            {
+                await vm.ConnectAsync(); vm.Bands[0].Gain = .15;
+                await ExpectAsync<InvalidDataException>(vm.ApplyAsync);
+                Assert(device.Writes.Count == 0, "Invalid gain reached device"); vm.Revert();
+                vm.Bands[0].QText = "1.415";
+                await ExpectAsync<InvalidDataException>(vm.ApplyAsync);
+                Assert(device.Writes.Count == 0, "Invalid native Q reached device"); vm.Revert();
+                vm.MasterGain = double.NaN;
+                Assert(vm.MasterDirty, "NaN master edit did not count as pending");
+                await ExpectAsync<ArgumentOutOfRangeException>(vm.ApplyAsync);
+                Assert(device.Writes.Count == 0, "Invalid master gain reached device");
+            }
+            finally { await vm.ShutdownAsync(); }
+        });
+        await check("imported volume respects the current mode when preset omits it", async () =>
+        {
+            var device = new SimulatedDevice(); var vm = Create(new SimulatedConnections(device)); var path = TemporaryPreset();
+            try
+            {
+                await vm.ConnectAsync();
+                new PresetDocument(1, DeviceProfile.Model, "Out of current range", new() { [2] = 100, [6] = 1 }, null, null, null, null).Save(path);
+                try { vm.LoadPreset(path); throw new Exception("Out-of-range import accepted"); } catch (ArgumentOutOfRangeException) { }
+                Assert(vm.PendingCount == 0 && device.Writes.Count == 0, "Invalid import partially staged");
+            }
+            finally { File.Delete(path); await vm.ShutdownAsync(); }
+        });
+        await check("factory preset export carries selection without editable curve data", async () =>
+        {
+            var device = new SimulatedDevice(); device.Values[22] = 0; var vm = Create(new SimulatedConnections(device)); var path = TemporaryPreset();
+            try
+            {
+                await vm.ConnectAsync(); vm.SavePreset(path); var saved = PresetDocument.Load(path);
+                Assert(saved.EqPreset == 0 && saved.Bands is null && saved.MasterGain is null, "Factory export could write an arbitrary curve");
+                vm.LoadPreset(path); Assert(!vm.HasPending && device.Writes.Count == 0, "Unchanged factory snapshot staged a curve");
+            }
+            finally { File.Delete(path); await vm.ShutdownAsync(); }
+        });
+    }
+    private static string TemporaryPreset() => Path.Combine(Path.GetTempPath(), "melody-workflow-" + Guid.NewGuid() + ".json");
+    private static PresetDocument FullPreset() => new(1, DeviceProfile.Model, "Workflow curve", new() { [6] = 1 }, 160, -2,
+        Enumerable.Range(0, 10).Select(i => new EqBand(i, 1000, -3, 1.41, 1)).ToArray(), new() { [160] = "MYCURVE" });
     private static MainViewModel Create(IMelodyConnectionFactory connections) => new(connections, Path.Combine(Path.GetTempPath(), "melody-test-no-preferences-" + Guid.NewGuid() + ".json"));
     private static void Assert(bool condition, string message) { if (!condition) throw new Exception(message); }
     private static async Task ExpectAsync<T>(Func<Task> action) where T : Exception

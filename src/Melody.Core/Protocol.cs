@@ -94,10 +94,14 @@ public static class Protocol
     public static byte[] GainPayload(double gain)
     {
         if (!double.IsFinite(gain) || gain is < -12 or > 12) throw new ArgumentOutOfRangeException(nameof(gain));
+        if (!IsRepresentable(gain, 10)) throw new ArgumentException("Gain must use 0.1 dB steps.", nameof(gain));
         var result = new byte[2];
         BinaryPrimitives.WriteInt16BigEndian(result, checked((short)Math.Round(gain * 10, MidpointRounding.AwayFromZero)));
         return result;
     }
+    // Accept ordinary binary floating-point noise, but never round a meaningful extra digit.
+    internal static bool IsRepresentable(double value, int scale)
+        => double.IsFinite(value) && Math.Abs(value * scale - Math.Round(value * scale, MidpointRounding.AwayFromZero)) <= 1e-8;
     public static double GainValue(ReadOnlySpan<byte> payload)
     {
         if (payload.Length != 2) throw new InvalidDataException("Expected two gain bytes.");
@@ -126,6 +130,7 @@ public static class Protocol
     public static byte[] NamePayload(byte slot, string name)
     {
         ValidateSlot(slot);
+        if (name is null) throw new ArgumentException("A slot name cannot be null.", nameof(name));
         if (name.Length > 8 || name.Any(c => !char.IsAsciiLetterOrDigit(c) && c != '_')) throw new ArgumentException("A slot name may contain up to eight letters, digits, or underscores.");
         var encoded = Encoding.UTF8.GetBytes(name);
         return [slot, .. encoded];

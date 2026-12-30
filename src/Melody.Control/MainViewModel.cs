@@ -51,11 +51,11 @@ public sealed class MainViewModel : Observable
     public bool EqSupported => _eqSupported;
     public bool EqCanSelect => CanInteract && _eqSupported;
     public double MasterGain { get => _masterGain; set { _masterGain = value; Notify(); AllChanged(); } }
-    public bool MasterDirty => _masterSupported && Math.Abs(_masterGain - _masterOriginal) > .049;
+    public bool MasterDirty => _masterSupported && _masterGain != _masterOriginal;
     public bool HasEqData => Bands.All(b => b.Available);
     public bool EqEditable => CanInteract && _eqSupported && _eqPreset is >= 160 and <= 162 && HasEqData && (!EqPresetDirty || _localCurve);
     public bool MasterEditable => EqEditable && _masterSupported;
-    public bool CanCopyCurve => CanInteract && HasEqData;
+    public bool CanCopyCurve => CanCreateCurve && HasEqData;
     public bool CanCreateCurve => CanInteract && _eqSupported && _masterSupported && _bandCommandsSupported;
     public string EqHint => !IsConnected ? "Connect to read the selected EQ and its bands." : _localCurve ? "Local curve staged. Apply will select the target user slot, write this curve, save it, and verify readback." : EqPresetDirty ? "Preset selection is staged. Apply it to load that preset's parameters before editing." : !HasEqData ? "No active band parameters were returned. Apply a preset to load its bands, or create a local flat curve for a user slot." : _eqPreset is >= 160 and <= 162 ? "Edit a user curve, then Apply to save it to the selected device slot." : "Factory curves are available for viewing. Copy one to a user slot to edit it.";
     public string EqReadSummary => _eqSupported ? $"Device EQ: {EqPresets.FirstOrDefault(c => c.Value == _eqOriginal)?.Label ?? _eqOriginal.ToString()}" : "Device EQ has not been read";
@@ -221,6 +221,8 @@ public sealed class MainViewModel : Observable
         foreach (var row in scalarChanges) row.Definition.Validate(row.Value, VolumeMaximum);
         foreach (var row in SlotNames.Where(n => n.IsDirty)) Protocol.NamePayload(row.Slot, row.Name);
         bool bandsChanged = _localCurve || Bands.Any(b => b.IsDirty), masterChanged = MasterDirty;
+        if (bandsChanged && (!_eqSupported || !_bandCommandsSupported || !_masterSupported))
+            throw new InvalidDataException("Read supported EQ band and master-gain controls before applying a curve.");
         if (bandsChanged && EqPresetDirty && !_localCurve) throw new InvalidDataException("Revert band edits before selecting a different preset, or copy the curve to a user slot.");
         if ((bandsChanged || masterChanged) && _eqPreset is not (>= 160 and <= 162)) throw new InvalidDataException("Choose a user slot for an edited EQ curve.");
         EqBand[] desiredBands = bandsChanged ? Bands.Select(b => b.TryBuild(out var band, out var error) ? band! : throw new InvalidDataException(error)).ToArray() : [];
@@ -259,6 +261,8 @@ public sealed class MainViewModel : Observable
                 if (actual != expected) throw new IOException($"Saved EQ band {expected.Index + 1} did not verify.");
             }
             if (await client.GetSettingAsync(22, _lifetime.Token) != _eqPreset) throw new IOException("Saved EQ preset selection did not verify.");
+            if (Math.Abs(await client.GetMasterGainAsync(_lifetime.Token) - desiredMaster) > 1e-8)
+                throw new IOException("Saved EQ master gain did not verify. The requested value remains pending.");
             await ReadEqAsync();
         }
         foreach (var row in SlotNames.Where(s => s.IsDirty))
@@ -316,24 +320,44 @@ public sealed class MainViewModel : Observable
         var document = PresetDocument.Load(path);
         var unavailable = document.Settings.Keys.Where(k => !Settings.Single(s => s.Definition.Command == k).Supported).ToArray();
         if (unavailable.Length != 0) throw new InvalidDataException("This device has unread or unsupported settings in the preset. Read the device again before loading it.");
+        // Validate the entire import before mutating any staged values. A preset must
+        // never enable commands that device reads did not establish as supported.
+        int target = document.EqPreset ?? _eqPreset;
+        bool userCurve = target is >= 160 and <= 162;
+        bool hasCurve = document.Bands is not null || document.MasterGain.HasValue;
+        if (document.EqPreset.HasValue && !_eqSupported || hasCurve && !_eqSupported)
+            throw new InvalidDataException("This device has not returned a supported EQ selection. Read it again before loading EQ settings.");
+        if (hasCurve && (!_masterSupported || document.Bands is not null && !_bandCommandsSupported))
+            throw new InvalidDataException("This preset requires EQ band or master-gain controls that have not been verified on this device.");
+        if (hasCurve && !userCurve && !document.EqPreset.HasValue)
+            throw new InvalidDataException("Select a user EQ slot before importing curve parameters without a preset selection.");
+        if (document.SlotNames is not null && document.SlotNames.Keys.Any(slot => !SlotNames.Single(s => s.Slot == slot).Supported))
+            throw new InvalidDataException("This preset contains a slot name that has not been read from the device.");
+        if (document.EqPreset.HasValue && target != _eqPreset && document.Bands is null && (Bands.Any(b => b.IsDirty) || MasterDirty || _localCurve))
+            throw new InvalidDataException("Discard the pending EQ curve before loading a different EQ selection.");
+        int volumeMode = document.Settings.GetValueOrDefault((byte)12, Settings.Single(s => s.Definition.Command == 12).Value);
+        if (document.Settings.TryGetValue(2, out int volume))
+            Settings.Single(s => s.Definition.Command == 2).Definition.Validate(volume, volumeMode == 0 ? 60 : 120);
         foreach (var (command, value) in document.Settings) Settings.Single(s => s.Definition.Command == command).Value = value;
-        if (document.EqPreset.HasValue && _eqSupported) _eqPreset = document.EqPreset.Value;
-        if (document.Bands is not null && _eqPreset is >= 160 and <= 162)
+        if (document.EqPreset.HasValue) _eqPreset = document.EqPreset.Value;
+        if (document.Bands is not null && userCurve)
         {
             _localCurve = true;
             foreach (var band in document.Bands) Bands[band.Index].Stage(band);
         }
-        if (document.MasterGain.HasValue && _masterSupported && _eqPreset is >= 160 and <= 162) _masterGain = document.MasterGain.Value;
+        if (document.MasterGain.HasValue && userCurve) _masterGain = Math.Round(document.MasterGain.Value, 1, MidpointRounding.AwayFromZero);
         if (document.SlotNames is not null)
-            foreach (var (slot, name) in document.SlotNames) { var row = SlotNames.Single(s => s.Slot == slot); if (row.Supported) row.Name = name; }
+            foreach (var (slot, name) in document.SlotNames) SlotNames.Single(s => s.Slot == slot).Name = name;
         Notify(nameof(EqPreset)); Notify(nameof(MasterGain)); AllChanged(); Status = $"Loaded “{document.Name}” as pending edits. Review, then Apply.";
+        if (hasCurve && !userCurve) Status += " Factory/off curve parameters are managed by Melody; only their preset selection is staged.";
         Log.Write($"Staged local preset {Path.GetFileName(path)}. No writes performed.");
     }
     public void SavePreset(string path)
     {
         var settings = Settings.Where(s => s.Supported).ToDictionary(s => s.Definition.Command, s => s.Value);
-        var bands = HasEqData ? Bands.Select(b => b.TryBuild(out var value, out var error) ? value! : throw new InvalidDataException(error)).ToArray() : null;
-        var document = new PresetDocument(1, DeviceProfile.Model, Path.GetFileNameWithoutExtension(path), settings, _eqSupported ? _eqPreset : null, _masterSupported ? _masterGain : null, bands, SlotNames.Where(s => s.Supported).ToDictionary(s => s.Slot, s => s.Name));
+        bool userCurve = _eqPreset is >= 160 and <= 162;
+        var bands = HasEqData && userCurve ? Bands.Select(b => b.TryBuild(out var value, out var error) ? value! : throw new InvalidDataException(error)).ToArray() : null;
+        var document = new PresetDocument(1, DeviceProfile.Model, Path.GetFileNameWithoutExtension(path), settings, _eqSupported ? _eqPreset : null, _masterSupported && userCurve ? _masterGain : null, bands, SlotNames.Where(s => s.Supported).ToDictionary(s => s.Slot, s => s.Name));
         document.Save(path); Status = "Preset saved to file. Device values and Q remain in FiiO units.";
     }
     public async Task ResetAsync()

@@ -72,8 +72,12 @@ public sealed class EqBandRow(int index) : Observable
         try
         {
             if (!double.TryParse(_qText, NumberStyles.Float, CultureInfo.InvariantCulture, out var q) || !double.IsFinite(q)) throw new InvalidDataException("Enter a valid Q value.");
-            value = new(Index, _frequency, Math.Round(_gain, 1, MidpointRounding.AwayFromZero), _rawQ, _filter);
-            value.Validate(); error = ""; return true;
+            if ((!_apo || _filter is not (1 or 2)) && Math.Abs(q * 100 - Math.Round(q * 100)) > 1e-8)
+                throw new InvalidDataException("Enter device Q in steps of 0.01.");
+            value = new(Index, _frequency, _gain, _rawQ, _filter);
+            value.Validate();
+            value = value with { Gain = Math.Round(_gain, 1, MidpointRounding.AwayFromZero), Q = Math.Round(_rawQ, 2, MidpointRounding.AwayFromZero) };
+            error = ""; return true;
         }
         catch (Exception e) { error = e.Message; return false; }
     }
