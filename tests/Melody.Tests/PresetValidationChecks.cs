@@ -1,6 +1,7 @@
 using System.IO;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Melody.Control;
 using Melody.Core;
 
 public static class PresetValidationChecks
@@ -54,6 +55,27 @@ public static class PresetValidationChecks
                 Assert(loaded.EqPreset == 0, "Factory snapshots remain valid preset documents.");
             }
             finally { File.Delete(path); }
+        });
+        check("invalid Q text leaves canonical device Q unchanged", () =>
+        {
+            var row = new EqBandRow(0);
+            row.Read(new EqBand(0, 1000, 0, 1.41, 0));
+            row.SetConvention(true);
+            row.QText = "1.415";
+            Assert(!row.TryBuild(out _, out _), "Invalid peaking Q text was accepted");
+            row.Filter = 1;
+            Assert(row.TryBuild(out var band, out _) && band!.Q == 1.41, "Invalid text changed canonical Q before the filter switch");
+            row.Filter = 0;
+            row.QText = "9";
+            Assert(!row.TryBuild(out _, out _), "Out-of-range APO Q text was accepted");
+            row.Filter = 1;
+            Assert(row.TryBuild(out band, out _) && band!.Q == 1.41, "Out-of-range text changed canonical Q");
+            row.SetConvention(false);
+            row.Read(new EqBand(0, 1000, 0, 1.41, 1));
+            row.QText = "1.234";
+            Assert(!row.TryBuild(out _, out _), "Invalid native shelf Q text was accepted");
+            row.SetConvention(true);
+            Assert(row.TryBuild(out band, out _) && band!.Q == 1.41, "Switching to APO mode did not preserve canonical shelf Q");
         });
     }
 

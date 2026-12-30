@@ -33,12 +33,12 @@ public partial class MainWindow : Window
         if (!ConfirmDiscard()) return;
         await Model.RunAsync("Reading Melody…", Model.ConnectAsync);
     }
-    private bool ConfirmDiscard() => !Model.HasPending || MessageBox.Show("Reading the device will discard your pending edits. Continue?", "Read Melody", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes;
+    private bool ConfirmDiscard() => !Model.HasPending || MessageBox.Show("Reading the device will discard your pending edits. Continue?", "Read Melody", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes;
     private async void Apply_Click(object sender, RoutedEventArgs e)
     {
         Keyboard.ClearFocus();
         if (HasValidationError(this)) { MessageBox.Show("Correct the highlighted numeric values before applying.", "Check pending edits"); return; }
-        if (Model.Settings.Any(s => s.Definition.Command == 32 && s.IsDirty) && MessageBox.Show("Changing USB audio mode can interrupt playback and reconnect Melody. Apply this change?", "Change USB mode", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
+        if (Model.Settings.Any(s => s.Definition.Disruptive && s.IsDirty) && MessageBox.Show("Changing USB audio mode can interrupt playback and reconnect Melody. Apply this change?", "Change USB mode", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes) return;
         await Model.RunAsync("Applying pending changes…", Model.ApplyAsync);
     }
     private static bool HasValidationError(DependencyObject root)
@@ -91,7 +91,7 @@ public partial class MainWindow : Window
         if (_closed) return;
         e.Cancel = true;
         if (_closing) return;
-        if (Model.HasPending && MessageBox.Show("Close and discard pending edits?", "Melody Control", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+        if (Model.HasPending && MessageBox.Show("Close and discard pending edits?", "Melody Control", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return;
         _closing = true; _timer.Stop(); IsEnabled = false;
         try { await Model.ShutdownAsync(); } finally { _closed = true; Close(); }
     }
