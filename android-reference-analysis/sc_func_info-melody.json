@@ -1,0 +1,509 @@
+[
+  {
+    "id": 72,
+    "device_type": 114,
+    "device_name": "SNOWSKY MELODY",
+    "device_version": "1.1.0",
+    "function_msg": {
+      "statePollingCommands": [
+        9
+      ],
+      "audioPollingCommands": [],
+      "settingPollingCommands": [],
+      "isHaveCallback": false,
+      "isSupportState": true,
+      "stateCommends": [
+        32,
+        4,
+        13,
+        6,
+        18
+      ],
+      "stateItems": [
+        {
+          "title": "",
+          "uiType": 7,
+          "getCommand": 0,
+          "setCommand": 0,
+          "isHaveTip": false,
+          "tip": "",
+          "direction": 1,
+          "labelItem": [
+            {
+              "priority": 0,
+              "getCommand": 9,
+              "labelItems": [
+                {
+                  "key": 0,
+                  "value": 0,
+                  "label": "32k"
+                },
+                {
+                  "key": 1,
+                  "value": 1,
+                  "label": "44.1k"
+                },
+                {
+                  "key": 2,
+                  "value": 2,
+                  "label": "48k"
+                },
+                {
+                  "key": 3,
+                  "value": 3,
+                  "label": "88.2k"
+                },
+                {
+                  "key": 4,
+                  "value": 4,
+                  "label": "96k"
+                },
+                {
+                  "key": 5,
+                  "value": 5,
+                  "label": "176.4k"
+                },
+                {
+                  "key": 6,
+                  "value": 6,
+                  "label": "192k"
+                },
+                {
+                  "key": 7,
+                  "value": 7,
+                  "label": "352.8k"
+                },
+                {
+                  "key": 8,
+                  "value": 8,
+                  "label": "384k"
+                },
+                {
+                  "key": 9,
+                  "value": 9,
+                  "label": "705.6k"
+                },
+                {
+                  "key": 10,
+                  "value": 10,
+                  "label": "768k"
+                },
+                {
+                  "key": 11,
+                  "value": 11,
+                  "label": "DSD64"
+                },
+                {
+                  "key": 12,
+                  "value": 12,
+                  "label": "DSD128"
+                },
+                {
+                  "key": 13,
+                  "value": 13,
+                  "label": "DSD256"
+                },
+                {
+                  "key": 14,
+                  "value": 14,
+                  "label": "DSD512"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "title": "uac_version_nui",
+          "uiType": 1,
+          "getCommand": 32,
+          "setCommand": 32,
+          "isHaveTip": false,
+          "tip": "",
+          "parseRulerType": 0,
+          "options": [
+            {
+              "key": 0,
+              "value": 0,
+              "label": "uac_1_0"
+            },
+            {
+              "key": 1,
+              "value": 1,
+              "label": "uac_2_0"
+            }
+          ],
+          "direction": 0,
+          "columnCount": 2
+        },
+        {
+          "title": "title_gain",
+          "uiType": 1,
+          "getCommand": 4,
+          "setCommand": 4,
+          "isHaveTip": false,
+          "tip": "",
+          "parseRulerType": 0,
+          "options": [
+            {
+              "key": 0,
+              "value": 0,
+              "label": "high_gain"
+            },
+            {
+              "key": 1,
+              "value": 1,
+              "label": "low_gain"
+            }
+          ],
+          "direction": 0,
+          "columnCount": 2
+        },
+        {
+          "title": "hid_mode",
+          "uiType": 1,
+          "getCommand": 13,
+          "setCommand": 13,
+          "isHaveTip": false,
+          "tip": "",
+          "parseRulerType": 0,
+          "options": [
+            {
+              "key": 0,
+              "value": 0,
+              "label": "hid_btn_mode_a"
+            },
+            {
+              "key": 1,
+              "value": 1,
+              "label": "hid_btn_mode_b"
+            }
+          ],
+          "direction": 0,
+          "columnCount": 2
+        },
+        {
+          "title": "led_title",
+          "uiType": 2,
+          "getCommand": 6,
+          "setCommand": 6,
+          "isHaveTip": false,
+          "tip": "",
+          "parseRulerType": 0
+        },
+        {
+          "title": "mic_detect",
+          "uiType": 2,
+          "getCommand": 18,
+          "setCommand": 18,
+          "isHaveTip": false,
+          "tip": "",
+          "parseRulerType": 0
+        }
+      ],
+      "isSupportPeq": true,
+      "devicePeqInfo": {
+        "parseRulerType": 0,
+        "eqResetParseRulerType": 0,
+        "isSupportPeqShare": true,
+        "isSupportPeqAdvanced": true,
+        "isSupportAutoEq": true,
+        "eqMap": [
+          {
+            "label": "jazz",
+            "value": 0,
+            "custom": false
+          },
+          {
+            "label": "pop",
+            "value": 1,
+            "custom": false
+          },
+          {
+            "label": "rock",
+            "value": 2,
+            "custom": false
+          },
+          {
+            "label": "dance",
+            "value": 3,
+            "custom": false
+          },
+          {
+            "label": "rb",
+            "value": 4,
+            "custom": false
+          },
+          {
+            "label": "classic",
+            "value": 5,
+            "custom": false
+          },
+          {
+            "label": "hiphop",
+            "value": 6,
+            "custom": false
+          },
+          {
+            "label": "USER1",
+            "value": 160,
+            "custom": true
+          },
+          {
+            "label": "USER2",
+            "value": 161,
+            "custom": true
+          },
+          {
+            "label": "USER3",
+            "value": 162,
+            "custom": true
+          },
+          {
+            "label": "closeEq",
+            "value": 240,
+            "custom": false,
+            "category": "general",
+            "uiStyle": 0,
+            "image": ""
+          }
+        ],
+        "bandCount": 10,
+        "filterList": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "eqResetCmd": 0,
+        "gain": {
+          "maxValue": 12,
+          "minValue": -12,
+          "step": 0.1
+        },
+        "eqSwitch": {
+          "support": false,
+          "getCommand": 26,
+          "setCommand": 26
+        },
+        "eqPreset": {
+          "support": true,
+          "getCommand": 22,
+          "setCommand": 22
+        },
+        "masterGain": {
+          "support": true,
+          "getCommand": 23,
+          "setCommand": 23
+        },
+        "editEqName": {
+          "support": true,
+          "getCommand": 48,
+          "setCommand": 48,
+          "supportBatch": false,
+          "batchGetCommand": 0,
+          "batchSetCommand": 0
+        },
+        "eqBand": {
+          "support": true,
+          "getCommand": 21,
+          "setCommand": 21,
+          "supportBatch": false,
+          "batchGetCommand": 0,
+          "batchSetCommand": 0
+        }
+      },
+      "isSupportAudio": true,
+      "audioCommends": [
+        8,
+        50,
+        5,
+        12,
+        2,
+        7,
+        3
+      ],
+      "audioItems": [
+        {
+          "title": "coaxial_switch",
+          "uiType": 2,
+          "getCommand": 8,
+          "setCommand": 8,
+          "isHaveTip": false,
+          "tip": "",
+          "parseRulerType": 0
+        },
+        {
+          "title": "DRE",
+          "uiType": 2,
+          "getCommand": 50,
+          "setCommand": 50,
+          "isHaveTip": false,
+          "tip": "",
+          "parseRulerType": 0
+        },
+        {
+          "title": "factory_mode",
+          "uiType": 1,
+          "getCommand": 5,
+          "setCommand": 5,
+          "isHaveTip": false,
+          "tip": "",
+          "parseRulerType": 0,
+          "options": [
+            {
+              "key": 0,
+              "value": 0,
+              "label": "dac_work_mode_ab"
+            },
+            {
+              "key": 1,
+              "value": 1,
+              "label": "dac_work_mode_h"
+            }
+          ],
+          "direction": 0,
+          "columnCount": 2
+        },
+        {
+          "title": "vol_control",
+          "uiType": 1,
+          "getCommand": 12,
+          "setCommand": 12,
+          "isHaveTip": false,
+          "tip": "",
+          "parseRulerType": 0,
+          "options": [
+            {
+              "key": 0,
+              "value": 0,
+              "label": "coaxial_60a"
+            },
+            {
+              "key": 1,
+              "value": 1,
+              "label": "coaxial_120b"
+            }
+          ],
+          "direction": 0,
+          "columnCount": 2
+        },
+        {
+          "title": "device_adaptive_audio_title",
+          "uiType": 10,
+          "getCommand": 2,
+          "setCommand": 2,
+          "isHaveTip": false,
+          "tip": "",
+          "parseRulerType": 0,
+          "minValue": 0,
+          "maxValue": 60,
+          "step": 1,
+          "allowLimit": false,
+          "limitCommand": 0,
+          "limitCommandParseRulerType": 0,
+          "allowMaxValueChange": true,
+          "maxValueChangeCommand": 12,
+          "maxValueChangeCommandParseRulerType": 0
+        },
+        {
+          "title": "channel_balance",
+          "uiType": 6,
+          "getCommand": 7,
+          "setCommand": 7,
+          "isHaveTip": false,
+          "tip": "",
+          "parseRulerType": 0,
+          "maxValue": 12,
+          "step": 1
+        },
+        {
+          "title": "utws17_filter",
+          "uiType": 13,
+          "getCommand": 3,
+          "setCommand": 3,
+          "isHaveTip": false,
+          "tip": "",
+          "parseRulerType": 0,
+          "options": [
+            {
+              "key": 0,
+              "value": 0,
+              "label": "filter_3",
+              "imageKey": "filter_3"
+            },
+            {
+              "key": 1,
+              "value": 1,
+              "label": "filter_2",
+              "imageKey": "filter_2"
+            },
+            {
+              "key": 2,
+              "value": 2,
+              "label": "filter_1",
+              "imageKey": "filter_1"
+            },
+            {
+              "key": 3,
+              "value": 3,
+              "label": "filter_4",
+              "imageKey": "filter_4"
+            },
+            {
+              "key": 4,
+              "value": 4,
+              "label": "filter_5",
+              "imageKey": "filter_5"
+            }
+          ]
+        }
+      ],
+      "isSupportSetting": true,
+      "settingCommends": [],
+      "settingItems": {
+        "editDeviceName": {
+          "show": false,
+          "maxByte": 8,
+          "getCommand": 48,
+          "setCommand": 48
+        },
+        "upgradeFirmware": {
+          "show": true
+        },
+        "upgradeInstruction": {
+          "show": false,
+          "fileUrl": {
+            "cn": "",
+            "en": ""
+          }
+        },
+        "clearPairing": {
+          "show": false,
+          "command": 79
+        },
+        "resetDefault": {
+          "show": true,
+          "command": 33
+        },
+        "instruction": {
+          "show": true
+        },
+        "closeDevice": {
+          "show": false
+        },
+        "btResetDefault": {
+          "show": false
+        },
+        "systemStandby": {
+          "show": false
+        }
+      },
+      "deviceCommandInterval": 100
+    },
+    "create_time": 1779410652000,
+    "update_time": 1789440626000
+  }
+]

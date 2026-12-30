@@ -1,0 +1,32 @@
+[
+  {
+    "id": 54,
+    "device_type": 114,
+    "device_model": 1,
+    "device_name": "SNOWSKY MELODY",
+    "device_photo_url": {
+      "icon": "https://fiio-admin-file.fiio.net/SNOWSKY%20MELODY/%E8%AE%BE%E5%A4%87%E5%9B%BE/Melody%E5%BF%AB%E9%80%9F%E8%AF%B4%E6%98%8E%E5%88%97%E8%A1%A8.png",
+      "list_icon": "https://fiio-admin-file.fiio.net/SNOWSKY%20MELODY/%E8%AE%BE%E5%A4%87%E5%9B%BE/Melody%E8%BF%9E%E6%8E%A5%E5%88%97%E8%A1%A8.png",
+      "state_icon": "https://fiio-admin-file.fiio.net/SNOWSKY%20MELODY/%E8%AE%BE%E5%A4%87%E5%9B%BE/Melody%E7%8A%B6%E6%80%81%E5%B1%95%E7%A4%BA%E5%9B%BE.png"
+    },
+    "device_instruction_url": {
+      "cn": "https://fiio-admin-file.fiio.net/SNOWSKY%20MELODY/%E8%AE%BE%E5%A4%87%E8%AF%B4%E6%98%8E%E4%B9%A6/memory_guide_cn.png",
+      "en": "https://fiio-admin-file.fiio.net/SNOWSKY%20MELODY/%E8%AE%BE%E5%A4%87%E8%AF%B4%E6%98%8E%E4%B9%A6/memory_guide_en.png"
+    },
+    "connect_mode": 3,
+    "command_builder_type": 101,
+    "form_factor": 1,
+    "classification": null,
+    "device_version_command": "0xb",
+    "bt_address_range": [],
+    "bt_broadcast_code": 0,
+    "ota_way": "SPRINT",
+    "server_config_or_not": 1,
+    "create_time": 1768206050000,
+    "update_time": 1791356566000,
+    "client": [
+      "Android",
+      "Web"
+    ]
+  }
+]

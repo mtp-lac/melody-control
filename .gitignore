@@ -1,0 +1,32 @@
+# Build tools, downloaded runtimes, and local outputs
+.build/
+**/bin/
+**/obj/
+dist/
+.vs/
+*.user
+*.suo
+startup.log
+Melody.settings.json
+
+# Supplied proprietary reference material and extracted third-party code
+*.xapk
+*.apk
+*.bin
+*.exe
+*.zip
+/Melody V1.3.0/
+/android-reference-analysis/*
+!/android-reference-analysis/PROTOCOL_FINDINGS.md
+!/android-reference-analysis/dump_melody_config.py
+!/android-reference-analysis/sc_func_info-melody.json
+!/android-reference-analysis/sc_product_info-melody.json
+!/android-reference-analysis/source-sha256.json
+!/android-reference-analysis/crc8-maxim-table.json
+
+# Machine-specific paths and transient validation outputs
+/windows-hid-analysis/hid-metadata-result.json
+/windows-hid-analysis/host-environment.json
+/docs/*-device-query.*
+/docs/hardware-readback.json
+/docs/gui-*
