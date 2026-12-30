@@ -1,33 +1,10 @@
-# Melody Control: discovery and approved scope
+# Melody Control device support
 
-The product design was approved after the scope interview. Implementation is underway; this document records the agreed behavior, supplied evidence, and limits of completed validation.
+Melody Control uses the Windows HID interface to read and configure a SNOWSKY Melody. The app runs offline and keeps edits local until the user applies them. Preset files use native FiiO units. The separate firmware updater requires an explicit user action.
 
-## Supplied material
+## Reference material
 
-- `FiiO+Control_5.0.0_APKPure.xapk`: Android reference bundle, 83,934,813 bytes.
-- `Melody V1.3.0/Firmware/SNOWSKY_Melody_V1.3.0.bin`: firmware image, 218,740 bytes.
-- `Melody V1.3.0/Instruction.docx`: manufacturer's upgrade instructions.
-- `Melody V1.3.0/FIIO UPGRADE TOOL/FIIO_UPGRADE_TOOL_Setup_V1.07.exe`: supplied updater installer; not executed during analysis.
-
-The firmware package was available through a local junction to a Downloads folder. Original inputs remain unchanged and are excluded from the repository. Hashes and sizes are recorded in `reference-inputs.json`.
-
-The Android profile advertises version 1.1.0; the supplied firmware and connected device identify themselves as 1.3.0. The official web implementation supplies functional evidence for framing and EQ encoding. These sources establish command intent; successful device reads establish returned behavior on the connected firmware.
-
-## Approved product decisions
-
-1. Dedicated Melody utility for personal use before preparing a public release.
-2. Portable Windows 10/11 x64 desktop app with its runtime included; settings control needs no Python, Android app, or browser runtime.
-3. Include controls established by the Melody profile and functional reference, including ten-band parametric EQ and three user slots. Enable controls according to valid capability reads, and report unsupported responses.
-4. Stage changes locally. Apply explicitly sends them and verifies returned values; partial failure remains visible.
-5. Save and load named preset files. Loading stages compatible values for review without sending commands.
-6. Export a local diagnostic log.
-7. Keep settings, EQ, presets, and diagnostics offline. Online EQ searches and cloud sharing are outside the first release.
-8. Hand firmware updating to the official updater through an explicit user action. Native flashing is outside this implementation.
-9. Confirm disruptive USB audio mode changes and handle reconnection.
-10. Expose factory reset under Advanced with a separate confirmation explaining that saved settings and user EQ may be erased. Do not invoke it during agent validation.
-11. Offer an optional EqualizerAPO shelf-Q display while preserving FiiO units on the wire and in presets.
-
-The user also authorized one reversible non-audio display-setting test with restoration. No such change was performed. Desktop automation was stopped following physical Escape input, and no hardware write test continued afterward. This is a validation limit, not a pending design approval.
+The original Android profile describes firmware 1.1.0. The supplied firmware package and the device used for read-only testing reported 1.3.0. The profile and functional reference established command intent and encoding. The recorded replies establish read behavior on that device. Original application bundles, firmware and installer files are excluded from the repository. [Reference file hashes and sizes](reference-inputs.json) identify the inputs.
 
 ## Implementation
 
@@ -106,6 +83,4 @@ Offsets are file offsets in the supplied image. Strings establish that labels ex
 
 ## Validation status
 
-Completed evidence includes device discovery and handle access, read-only exchanges with firmware 1.3.0, captured-reply parsing, and 50 passing protocol, input, staging, Q, preset, and simulated-device workflow checks. The runtime-bundled portable x64 package builds successfully. Offscreen WPF rendering and a read-only smoke run confirmed all 12 scalar controls, preservation of Q/pending edits when switching display mode, and no setting writes. See [VALIDATION.md](VALIDATION.md).
-
-Remaining validation includes interactive GUI behavior and actual writes/readback. User EQ persistence, negative-balance writes, USB-mode changes, and reset have not been hardware-tested. No audio setting, indicator setting, reset, firmware update, or USB-mode switch was sent during read-only validation.
+See [validation notes](VALIDATION.md) for the automated checks, read-only hardware results and remaining limitations. All setting writes have been exercised only with a simulator.

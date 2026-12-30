@@ -17,7 +17,9 @@ $runtime = 'win-x64'
 $packageName = 'Melody-Control-win-x64'
 $appProject = Join-Path $repoRoot 'src/Melody.Control/Melody.Control.csproj'
 $testProject = Join-Path $repoRoot 'tests/Melody.Tests/Melody.Tests.csproj'
+$uiTestProject = Join-Path $repoRoot 'tests/Melody.UiSmoke/Melody.UiSmoke.csproj'
 $readme = Join-Path $repoRoot 'README.md'
+$usageGuide = Join-Path $repoRoot 'docs/USAGE.md'
 $configName = if ($Offline) { 'NuGet.Offline.Config' } else { 'NuGet.Config' }
 $nugetConfig = Join-Path $repoRoot $configName
 $buildRoot = Join-Path $repoRoot '.build'
@@ -26,13 +28,15 @@ $publishDirectory = [IO.Path]::GetFullPath((Join-Path $distRoot $packageName))
 $zipPath = Join-Path $distRoot ($packageName + '.zip')
 $checksumsPath = Join-Path $distRoot 'SHA256SUMS.txt'
 
-foreach ($requiredFile in @($appProject, $readme, $nugetConfig)) {
+foreach ($requiredFile in @($appProject, $readme, $usageGuide, $nugetConfig)) {
     if (-not (Test-Path -LiteralPath $requiredFile -PathType Leaf)) {
         throw "Required build input is missing: $requiredFile"
     }
 }
-if (-not $SkipTests -and -not (Test-Path -LiteralPath $testProject -PathType Leaf)) {
-    throw "Test project is missing: $testProject"
+if (-not $SkipTests) {
+    foreach ($project in @($testProject, $uiTestProject)) {
+        if (-not (Test-Path -LiteralPath $project -PathType Leaf)) { throw "Test project is missing: $project" }
+    }
 }
 if ($Offline) {
     $offlineFeed = Join-Path $buildRoot 'nuget-feed'
@@ -69,6 +73,19 @@ try {
         Invoke-DotNet -Arguments @('restore', $testProject, '--configfile', $nugetConfig, '-r', $runtime)
         # These protocol/model tests use fixtures and fakes; no attached device is used.
         Invoke-DotNet -Arguments @('run', '--project', $testProject, '--no-restore', '-c', 'Release', '-r', $runtime)
+        # Exercise WPF controls without connecting to USB or opening a desktop window.
+        Invoke-DotNet -Arguments @('restore', $uiTestProject, '--configfile', $nugetConfig, '-r', $runtime)
+        $uiResult = Join-Path $buildRoot 'ui/gui-smoke.json'
+        try {
+            Invoke-DotNet -Arguments @('run', '--project', $uiTestProject, '--no-restore', '-c', 'Release', '-r', $runtime, '--', '--simulate')
+        }
+        catch {
+            if (Test-Path -LiteralPath $uiResult) {
+                Get-Content -LiteralPath $uiResult -Raw | ConvertFrom-Json | Select-Object -Property * -ExcludeProperty connectedSummary | Format-List | Out-Host
+            }
+            throw
+        }
+        Write-Host 'Simulated WPF checks passed.'
     }
 
     Invoke-DotNet -Arguments @('restore', $appProject, '--configfile', $nugetConfig, '-r', $runtime, '-p:SelfContained=true')
@@ -98,11 +115,7 @@ try {
         throw "Publish did not produce the expected executable: $executable"
     }
     Copy-Item -LiteralPath $readme -Destination (Join-Path $publishDirectory 'README.md') -Force
-    $packageDocs = Join-Path $publishDirectory 'docs'
-    New-Item -ItemType Directory -Path $packageDocs -Force | Out-Null
-    Get-ChildItem -LiteralPath (Join-Path $repoRoot 'docs') -Filter '*.md' -File | Copy-Item -Destination $packageDocs
-    Copy-Item -LiteralPath (Join-Path $repoRoot 'docs/reference-inputs.json') -Destination $packageDocs
-    Copy-Item -LiteralPath (Join-Path $repoRoot 'docs/hardware-readback.log') -Destination $packageDocs
+    Copy-Item -LiteralPath $usageGuide -Destination $publishDirectory
     Compress-Archive -LiteralPath $publishDirectory -DestinationPath $zipPath -CompressionLevel Optimal -Force
 
     $exeHash = (Get-FileHash -LiteralPath $executable -Algorithm SHA256).Hash.ToLowerInvariant()

@@ -1,0 +1,131 @@
+<UserControl x:Class="Melody.Control.EqualizerView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:Melody.Control"
+             Foreground="{DynamicResource TextBrush}" FontSize="14">
+    <StackPanel>
+        <Border Style="{StaticResource Card}" Padding="18,16">
+            <StackPanel>
+                <Grid>
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="172" /><ColumnDefinition /></Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <TextBlock Text="EQ preset" FontWeight="SemiBold" Margin="0,0,0,7" />
+                        <ComboBox ItemsSource="{Binding EqPresets}" DisplayMemberPath="Label" SelectedValuePath="Value"
+                                  SelectedValue="{Binding EqPreset, Mode=TwoWay}" IsEnabled="{Binding EqCanSelect}"
+                                  Visibility="{Binding EqSupported, Converter={StaticResource BoolVisibility}}" AutomationProperties.Name="EQ preset" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Margin="20,0,0,0" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding EqReadSummary}" FontWeight="SemiBold" Margin="0,0,0,4" Foreground="{DynamicResource WarningBrush}"
+                                   Visibility="{Binding EqPresetDirty, Converter={StaticResource BoolVisibility}}" />
+                        <TextBlock Text="{Binding EqHint}" Style="{StaticResource Muted}" AutomationProperties.LiveSetting="Polite" />
+                    </StackPanel>
+                </Grid>
+                <Border BorderThickness="0,1,0,0" BorderBrush="{DynamicResource BorderBrush}" Margin="0,15,0,0" Padding="0,6,0,0"
+                        Visibility="{Binding EqSupported, Converter={StaticResource BoolVisibility}}">
+                    <WrapPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,9,10,0">
+                            <TextBlock Text="Target slot" FontSize="13" VerticalAlignment="Center" Margin="0,0,12,0" />
+                            <ComboBox ItemsSource="{Binding UserSlots}" DisplayMemberPath="Label" SelectedValuePath="Value"
+                                      SelectedValue="{Binding TargetSlot, Mode=TwoWay}" Width="116" IsEnabled="{Binding CanCreateCurve}"
+                                      AutomationProperties.Name="Target user slot" />
+                        </StackPanel>
+                        <Button Content="New flat curve" Click="NewCurve_Click" IsEnabled="{Binding CanCreateCurve}" Margin="0,9,10,0" />
+                        <Button Content="Copy curve to slot" Click="CopyCurve_Click" IsEnabled="{Binding CanCopyCurve}" Margin="0,9,0,0" />
+                    </WrapPanel>
+                </Border>
+            </StackPanel>
+        </Border>
+        <StackPanel Visibility="{Binding ShowCurve, Converter={StaticResource BoolVisibility}}">
+            <Border Style="{StaticResource Card}" Margin="0,16,0,0" Padding="18,14">
+                <StackPanel>
+                    <Grid>
+                        <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                        <StackPanel Margin="0,0,12,0" VerticalAlignment="Center">
+                            <TextBlock Text="Band gain" FontSize="16" FontWeight="SemiBold" />
+                            <TextBlock Style="{StaticResource Caption}" Margin="0,3,0,0" Text="Select a point to jump to its band." />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Grid.Column="1" VerticalAlignment="Center" Visibility="{Binding HasMasterGain, Converter={StaticResource BoolVisibility}}">
+                            <TextBlock Text="Master gain" VerticalAlignment="Center" FontSize="13" />
+                            <TextBox Text="{Binding MasterGainText, UpdateSourceTrigger=PropertyChanged, ValidatesOnDataErrors=True}"
+                                     IsEnabled="{Binding MasterEditable}" Width="74" TextAlignment="Center" Margin="12,0,7,0" AutomationProperties.Name="EQ master gain" />
+                            <TextBlock Text="dB" Style="{StaticResource Muted}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Grid>
+                    <local:BandPlot x:Name="Plot" Bands="{Binding Bands}" Height="165" Margin="0,14,0,0" AutomationProperties.Name="Gain by band frequency"
+                                    Line="{DynamicResource AccentBrush}" TextColor="{DynamicResource MutedBrush}" GridColor="{DynamicResource GraphGridBrush}"
+                                    ZeroColor="{DynamicResource GraphZeroBrush}" Surface="{DynamicResource PanelBrush}" />
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Card}" Margin="0,16,0,0" Padding="16,14" Grid.IsSharedSizeScope="True">
+                <StackPanel>
+                    <Grid Margin="0,0,0,9">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="34" /><ColumnDefinition /><ColumnDefinition /><ColumnDefinition />
+                            <ColumnDefinition Width="1.5*" /><ColumnDefinition Width="Auto" SharedSizeGroup="NativeQ" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="#" Style="{StaticResource Muted}" />
+                        <TextBlock Grid.Column="1" Text="Freq. (Hz)" Style="{StaticResource Muted}" />
+                        <TextBlock Grid.Column="2" Text="Gain (dB)" Style="{StaticResource Muted}" />
+                        <TextBlock Grid.Column="3" Text="{Binding QColumnTitle}" Style="{StaticResource Muted}" />
+                        <TextBlock Grid.Column="4" Text="Filter" Style="{StaticResource Muted}" />
+                        <TextBlock Grid.Column="5" Text="FiiO Q" Style="{StaticResource Muted}" Margin="12,0,0,0" Width="54"
+                                   Visibility="{Binding UseApoQ, Converter={StaticResource BoolVisibility}}" />
+                    </Grid>
+                    <ItemsControl x:Name="Editors" ItemsSource="{Binding Bands}" IsEnabled="{Binding EqEditable}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Margin="0,0,0,6">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="34" /><ColumnDefinition /><ColumnDefinition /><ColumnDefinition />
+                                            <ColumnDefinition Width="1.5*" /><ColumnDefinition Width="Auto" SharedSizeGroup="NativeQ" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock x:Name="BandNumber" Text="{Binding Number}" FontWeight="SemiBold" VerticalAlignment="Center" Foreground="{DynamicResource MutedBrush}" />
+                                        <TextBox Grid.Column="1" Text="{Binding FrequencyText, UpdateSourceTrigger=PropertyChanged, ValidatesOnDataErrors=True}"
+                                                 Margin="0,0,10,0" AutomationProperties.Name="{Binding Number, StringFormat=Band {0} frequency}" />
+                                        <TextBox x:Name="GainInput" Grid.Column="2" Text="{Binding GainText, UpdateSourceTrigger=PropertyChanged, ValidatesOnDataErrors=True}"
+                                                 Margin="0,0,10,0" AutomationProperties.Name="{Binding Number, StringFormat=Band {0} gain}" />
+                                        <TextBox Grid.Column="3" Text="{Binding QText, UpdateSourceTrigger=PropertyChanged, ValidatesOnDataErrors=True}"
+                                                 Margin="0,0,10,0" AutomationProperties.Name="{Binding Number, StringFormat=Band {0} Q}" />
+                                        <ComboBox Grid.Column="4" ItemsSource="{Binding Filters}" DisplayMemberPath="Label" SelectedValuePath="Value"
+                                                  SelectedValue="{Binding Filter, Mode=TwoWay}" AutomationProperties.Name="{Binding Number, StringFormat=Band {0} filter}" />
+                                        <TextBlock Grid.Column="5" Text="{Binding DeviceQ}" Margin="12,0,0,0" VerticalAlignment="Center" Style="{StaticResource Muted}"
+                                                   Visibility="{Binding DataContext.UseApoQ, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolVisibility}}" />
+                                    </Grid>
+                                    <TextBlock Text="{Binding InputError}" Margin="34,4,0,2" Foreground="{DynamicResource ErrorBrush}" FontSize="12" Visibility="{Binding HasError, Converter={StaticResource BoolVisibility}}" />
+                                </StackPanel>
+                                <DataTemplate.Triggers>
+                                    <DataTrigger Binding="{Binding IsDirty}" Value="True"><Setter TargetName="BandNumber" Property="Foreground" Value="{DynamicResource WarningBrush}" /></DataTrigger>
+                                    <DataTrigger Binding="{Binding HasError}" Value="True"><Setter TargetName="BandNumber" Property="Foreground" Value="{DynamicResource ErrorBrush}" /></DataTrigger>
+                                </DataTemplate.Triggers>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Text="20–20,000 Hz    ·    Gain −12 to +12 dB in 0.1 dB steps    ·    FiiO Q 0.25–8 in 0.01 steps" Style="{StaticResource Caption}" Margin="0,8,0,0" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+        <Border Style="{StaticResource Card}" Margin="0,16,0,0" Visibility="{Binding IsConnected, Converter={StaticResource BoolVisibility}}">
+            <StackPanel>
+                <TextBlock Text="User slot names" FontSize="16" FontWeight="SemiBold" />
+                <TextBlock Text="Use up to 8 letters (A–Z), digits or underscores per name." Style="{StaticResource Muted}" Margin="0,5,0,14" />
+                <ItemsControl ItemsSource="{Binding SlotNames}" IsEnabled="{Binding CanInteract}" Margin="0,0,-14,0">
+                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="3" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Margin="0,0,14,0">
+                                <TextBlock x:Name="SlotLabel" Text="{Binding Label}" Style="{StaticResource Caption}" Margin="0,0,0,6" />
+                                <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged, ValidatesOnDataErrors=True}" MaxLength="8" IsEnabled="{Binding Supported}" AutomationProperties.Name="{Binding Label, StringFormat={}{0} name}" />
+                                <TextBlock Text="{Binding InputError}" Foreground="{DynamicResource ErrorBrush}" FontSize="12" Margin="0,4,0,0" Visibility="{Binding HasError, Converter={StaticResource BoolVisibility}}" />
+                            </StackPanel>
+                            <DataTemplate.Triggers>
+                                <DataTrigger Binding="{Binding IsDirty}" Value="True"><Setter TargetName="SlotLabel" Property="Foreground" Value="{DynamicResource WarningBrush}" /></DataTrigger>
+                                <DataTrigger Binding="{Binding Supported}" Value="False"><Setter TargetName="SlotLabel" Property="Text" Value="{Binding Label, StringFormat={}{0} · Unavailable}" /></DataTrigger>
+                            </DataTemplate.Triggers>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</UserControl>

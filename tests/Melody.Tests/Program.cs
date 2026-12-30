@@ -127,6 +127,7 @@ await WorkflowChecks.ConnectionsAsync(CheckAsync);
 PresetValidationChecks.Run(Check);
 await WorkflowChecks.EqAsync(CheckAsync);
 await WorkflowChecks.StateFixesAsync(CheckAsync);
+await PresentationChecks.RunAsync(CheckAsync);
 await TransportChecks.RunAsync(CheckAsync);
 Console.WriteLine($"\n{count - failures.Count}/{count} checks passed.");
 foreach (var failure in failures) Console.WriteLine(failure);

@@ -8,7 +8,7 @@ The attached Melody exposes a Windows HID interface that can be enumerated and o
 
 - Host OS description: `Microsoft Windows 10.0.28000`; OS/process architecture: x64; elevated administrator token: false. This exact OS string is recorded without deriving a marketing version from it.
 - Enumerated 24 present HID interfaces; exactly one matched VID/PID `2972:0126`.
-- Interface path: `\\?\hid#vid_2972&pid_0126&rev_0130&mi_00#8&274ff186&0&0000#{4d1e55b2-f16f-11cf-88cb-001111000030}`. It is a machine/session-specific path and should be rediscovered instead of hard-coded.
+- The HID interface path varies by machine and session. Discover it by enumerating connected devices at runtime.
 - `HidD_GetAttributes`: vendor `0x2972`, product `0x0126`, version `0x0130`.
 - Manufacturer string: `FIIO`; product string: `SNOWSKY Melody`.
 - `HidP_GetCaps` returned `HIDP_STATUS_SUCCESS` (`0x00110000`).

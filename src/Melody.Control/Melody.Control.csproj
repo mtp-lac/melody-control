@@ -4,6 +4,7 @@
     <TargetFramework>net10.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>
     <AssemblyName>Melody Control</AssemblyName>
+    <ApplicationIcon>Melody.ico</ApplicationIcon>
     <Version>1.0.0</Version>
     <Description>Native Windows settings control for SNOWSKY Melody</Description>
     <PublishSingleFile>true</PublishSingleFile>

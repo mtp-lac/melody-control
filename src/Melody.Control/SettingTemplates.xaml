@@ -1,0 +1,90 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:local="clr-namespace:Melody.Control">
+    <DataTemplate x:Key="NumericSetting">
+        <Grid>
+            <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="72" /></Grid.ColumnDefinitions>
+            <StackPanel Margin="0,0,12,0">
+                <Slider Minimum="{Binding Definition.Minimum}" Maximum="{Binding Maximum}"
+                        Value="{Binding SliderValue, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                        AutomationProperties.Name="{Binding Name, StringFormat={}{0} slider}" />
+                <Grid Margin="4,-2,4,0">
+                    <TextBlock Text="{Binding LowLabel}" Style="{StaticResource Caption}" />
+                    <TextBlock Text="{Binding HighLabel}" Style="{StaticResource Caption}" HorizontalAlignment="Right" />
+                </Grid>
+            </StackPanel>
+            <TextBox Grid.Column="1" Text="{Binding ValueText, UpdateSourceTrigger=PropertyChanged, ValidatesOnDataErrors=True}"
+                     TextAlignment="Center" MaxLength="5" VerticalAlignment="Center" AutomationProperties.Name="{Binding Name}" />
+        </Grid>
+    </DataTemplate>
+    <DataTemplate x:Key="SwitchSetting">
+        <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding IsOn, Mode=TwoWay}" HorizontalAlignment="Right"
+                  AutomationProperties.Name="{Binding Name}" AutomationProperties.HelpText="{Binding Description}" />
+    </DataTemplate>
+    <DataTemplate x:Key="SegmentSetting">
+        <ListBox Style="{StaticResource Segments}" ItemsSource="{Binding Options}" DisplayMemberPath="Label" SelectedValuePath="Value"
+                 SelectedValue="{Binding Value, Mode=TwoWay}" AutomationProperties.Name="{Binding Name}" />
+    </DataTemplate>
+    <DataTemplate x:Key="DropdownSetting">
+        <ComboBox ItemsSource="{Binding Options}" DisplayMemberPath="Label" SelectedValuePath="Value"
+                  SelectedValue="{Binding Value, Mode=TwoWay}" AutomationProperties.Name="{Binding Name}" />
+    </DataTemplate>
+    <DataTemplate x:Key="SettingTemplate">
+        <Border x:Name="Row" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="0,12" MinHeight="68">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="0.8*" MinWidth="263" MaxWidth="355" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Margin="0,0,20,0" VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold" />
+                        <Ellipse Fill="{DynamicResource WarningBrush}" Width="6" Height="6" Margin="9,2,0,0"
+                                 Visibility="{Binding IsDirty, Converter={StaticResource BoolVisibility}}" />
+                    </StackPanel>
+                    <TextBlock Text="{Binding Description}" Style="{StaticResource Muted}" Margin="0,3,0,0" />
+                    <TextBlock x:Name="Status" Text="{Binding ValueStatus}" Style="{StaticResource Caption}" Margin="0,4,0,0"
+                               Foreground="{DynamicResource WarningBrush}" AutomationProperties.LiveSetting="Polite" />
+                </StackPanel>
+                <ContentControl Grid.Column="1" Content="{Binding}" VerticalAlignment="Center" HorizontalContentAlignment="Stretch"
+                                IsEnabled="{Binding DataContext.CanInteract, RelativeSource={RelativeSource AncestorType=Window}}"
+                                Visibility="{Binding Supported, Converter={StaticResource BoolVisibility}}">
+                    <ContentControl.Style>
+                        <Style TargetType="ContentControl">
+                            <Setter Property="ContentTemplate" Value="{StaticResource DropdownSetting}" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Editor}" Value="{x:Static local:SettingEditor.Slider}"><Setter Property="ContentTemplate" Value="{StaticResource NumericSetting}" /></DataTrigger>
+                                <DataTrigger Binding="{Binding Editor}" Value="{x:Static local:SettingEditor.Switch}"><Setter Property="ContentTemplate" Value="{StaticResource SwitchSetting}" /></DataTrigger>
+                                <DataTrigger Binding="{Binding Editor}" Value="{x:Static local:SettingEditor.Segments}"><Setter Property="ContentTemplate" Value="{StaticResource SegmentSetting}" /></DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </ContentControl.Style>
+                </ContentControl>
+                <TextBlock x:Name="Unavailable" Grid.Column="1" Style="{StaticResource Muted}" HorizontalAlignment="Right"
+                           VerticalAlignment="Center" Text="Connect to edit" Visibility="Collapsed" />
+            </Grid>
+        </Border>
+        <DataTemplate.Triggers>
+            <DataTrigger Binding="{Binding ValueStatus}" Value=""><Setter TargetName="Status" Property="Visibility" Value="Collapsed" /></DataTrigger>
+            <DataTrigger Binding="{Binding Supported}" Value="False">
+                <Setter TargetName="Status" Property="Visibility" Value="Collapsed" />
+                <Setter TargetName="Unavailable" Property="Visibility" Value="Visible" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding DataContext.IsConnected, RelativeSource={RelativeSource AncestorType=Window}}" Value="True">
+                <Setter TargetName="Unavailable" Property="Text" Value="Unavailable" />
+                <Setter TargetName="Unavailable" Property="ToolTip" Value="{Binding ValueStatus}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding HasError}" Value="True"><Setter TargetName="Status" Property="Foreground" Value="{DynamicResource ErrorBrush}" /></DataTrigger>
+        </DataTemplate.Triggers>
+    </DataTemplate>
+    <Style x:Key="SettingGroup" TargetType="ItemsControl">
+        <Setter Property="ItemTemplate" Value="{StaticResource SettingTemplate}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ItemsControl">
+                    <Border Style="{StaticResource Card}" Padding="20,1,20,0"><ItemsPresenter Margin="0,0,0,-1" /></Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+</ResourceDictionary>

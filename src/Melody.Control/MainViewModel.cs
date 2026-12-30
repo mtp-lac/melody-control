@@ -8,7 +8,9 @@ using Melody.Core;
 
 namespace Melody.Control;
 
-public sealed class MainViewModel : Observable
+public enum ProductFinish { Walnut, Maple }
+
+public sealed partial class MainViewModel : Observable
 {
     private MelodyClient? _client;
     private readonly IMelodyConnectionFactory _connectionFactory;
@@ -25,6 +27,8 @@ public sealed class MainViewModel : Observable
     public ObservableCollection<SettingRow> Settings { get; } = [];
     public ObservableCollection<EqBandRow> Bands { get; } = [];
     public ObservableCollection<SlotNameRow> SlotNames { get; } = [];
+    public IEnumerable<SettingRow> OutputSettings => SoundSettings.Where(s => s.Definition.Command is 2 or 12 or 4 or 7);
+    public IEnumerable<SettingRow> ProcessingSettings => SoundSettings.Except(OutputSettings);
     public IEnumerable<SettingRow> SoundSettings => Settings.Where(s => s.Definition.Section == "Sound");
     public IEnumerable<SettingRow> DeviceSettings => Settings.Where(s => s.Definition.Section == "Device");
     public Choice[] EqPresets => DeviceProfile.EqPresets;
@@ -42,33 +46,46 @@ public sealed class MainViewModel : Observable
                 _masterOwner = value;
                 Notify(nameof(EqPreset));
             }
-            Notify(); AllChanged();
+            Notify(); EditsChanged();
         }
     }
     public bool IsBusy { get => _busy; private set { _busy = value; Notify(); AllChanged(); } }
     public bool IsConnected { get => _connected; private set { _connected = value; Notify(); AllChanged(); } }
     public bool CanInteract => IsConnected && !IsBusy && !_refreshRequired;
     public bool CanConnect => !IsBusy;
-    public bool CanApply => CanInteract && PendingCount > 0;
+    public bool CanApply => CanDiscard && !HasErrors;
+    public bool CanDiscard => CanInteract && HasPending;
     public bool HasPending => PendingCount > 0;
     public bool NeedsRefresh => _refreshRequired;
-    public string ConnectionLabel => IsConnected ? "MELODY CONNECTED" : "NO DEVICE CONNECTED";
+    public string ConnectionLabel => NeedsRefresh ? "Check connection" : IsConnected ? "Connected" : IsBusy ? "Connecting…" : "Disconnected";
+    public string ConnectLabel => IsConnected ? "Refresh" : "Connect";
+    public bool IsDisconnected => !IsConnected;
+    public string ConnectionAction => IsBusy && IsDisconnected ? "Connecting…" : "Connect device";
     public string ConnectionDetail => IsConnected ? $"Firmware {FirmwareVersion}  ·  USB 2972:0126" : "Connect via USB, then select Connect.";
     public string FirmwareVersion { get => _version; private set { _version = value; Notify(); Notify(nameof(ConnectionDetail)); } }
     public string SampleRate { get => _sampleRate; private set { _sampleRate = value; Notify(); } }
-    public string Status { get => _status; private set { _status = value; Notify(); } }
+    public string Status { get => _status; private set { _status = value; Notify(); Notify(nameof(FooterMessage)); } }
     public string LogText => Log.Text;
-    public string VolumeSummary => Settings.First(s => s.Definition.Command == 2) is { Supported: true } row ? $"{row.Original} / {(Settings.First(s => s.Definition.Command == 12).Original == 0 ? 60 : 120)}" : "—";
+    public string VolumeSummary
+    {
+        get
+        {
+            var volume = Settings.First(s => s.Definition.Command == 2);
+            var mode = Settings.First(s => s.Definition.Command == 12);
+            if (!volume.Supported) return "—";
+            return mode.Supported ? $"{volume.Original} / {(mode.Original == 0 ? 60 : 120)}" : $"{volume.Original}";
+        }
+    }
     public string GainSummary => Summary(4);
     public string UsbSummary => Summary(32);
     private string Summary(byte command) { var row = Settings.First(s => s.Definition.Command == command); return row.Supported && row.Original.HasValue ? row.Options.FirstOrDefault(c => c.Value == row.Original)?.Label ?? row.Original.ToString()! : "—"; }
     public int VolumeMaximum => Settings.First(s => s.Definition.Command == 12) is { Supported: true, Value: 0 } ? 60 : 120;
-    public int PendingCount => Settings.Count(s => s.IsDirty) + Bands.Count(b => b.IsDirty) + SlotNames.Count(s => s.IsDirty) + (EqPresetDirty ? 1 : 0) + (MasterDirty ? 1 : 0) + (_localCurve ? 1 : 0);
+    public int PendingCount => PendingChanges.Count;
     public string PendingSummary => PendingCount == 0 ? "No pending changes" : $"{PendingCount} pending change{(PendingCount == 1 ? "" : "s")}";
-    public int EqPreset { get => _eqPreset; set { if (_localCurve || value == _eqPreset) return; _eqPreset = value; Notify(); AllChanged(); } }
+    public int EqPreset { get => _eqPreset; set { if (_localCurve || value == _eqPreset) return; _eqPreset = value; Notify(); EditsChanged(); } }
     public bool EqPresetDirty => _eqSupported && _eqPreset != _eqOriginal;
     public bool EqSupported => _eqSupported;
-    public bool EqCanSelect => CanInteract && _eqSupported && !_localCurve;
+    public bool EqCanSelect => CanInteract && _eqSupported && !HasCurveEdits;
     public double MasterGain
     {
         get => _masterGain;
@@ -78,7 +95,7 @@ public sealed class MainViewModel : Observable
             _masterGainText = value.ToString(CultureInfo.InvariantCulture);
             _masterPending = _masterSupported && value != _masterOriginal;
             _masterOwner = _eqPreset;
-            Notify(); Notify(nameof(MasterGainText)); AllChanged();
+            Notify(); Notify(nameof(MasterGainText)); EditsChanged();
         }
     }
     public string MasterGainText
@@ -93,7 +110,7 @@ public sealed class MainViewModel : Observable
                 _masterPending = _masterSupported && parsed != _masterOriginal;
                 _masterOwner = _eqPreset;
             }
-            Notify(); Notify(nameof(MasterGain)); Notify(nameof(MasterDirty)); AllChanged();
+            Notify(); Notify(nameof(MasterGain)); Notify(nameof(MasterDirty)); EditsChanged();
         }
     }
     public bool TryBuildMaster(out double value, out string error)
@@ -106,40 +123,87 @@ public sealed class MainViewModel : Observable
     }
     public bool MasterDirty => _masterSupported && (!TryBuildMaster(out _, out _) || _masterPending || _masterGain != _masterOriginal);
     public bool HasEqData => Bands.All(b => b.Available);
-    public bool EqEditable => CanInteract && _eqSupported && IsUserSlot(_eqPreset) && HasEqData && (!EqPresetDirty || _localCurve);
+    public bool EqEditable => CanCreateCurve && IsUserSlot(_eqPreset) && ShowCurve;
     public bool MasterEditable => EqEditable && _masterSupported;
-    public bool CanCopyCurve => CanCreateCurve && HasEqData && !EqPresetDirty && !_localCurve;
+    public bool CanCopyCurve => CanCreateCurve && ShowCurve && !_localCurve && !Bands.Any(b => b.HasError) && MasterError.Length == 0;
     public bool CanCreateCurve => CanInteract && _eqSupported && _masterSupported && _bandCommandsSupported;
-    public string EqHint => !IsConnected ? "Connect to read the selected EQ and its bands." : _localCurve ? "Local curve staged. Apply will select the target user slot, write this curve, save it, and verify readback." : EqPresetDirty ? "Preset selection is staged. Apply it to load that preset's parameters before editing." : !HasEqData ? "No active band parameters were returned. Apply a preset to load its bands, or create a local flat curve for a user slot." : IsUserSlot(_eqPreset) ? "Edit a user curve, then Apply to save it to the selected device slot." : "Factory curves are available for viewing. Copy one to a user slot to edit it.";
-    public string EqReadSummary => _eqSupported ? $"Device EQ: {EqPresets.FirstOrDefault(c => c.Value == _eqOriginal)?.Label ?? _eqOriginal.ToString()}" : "Device EQ has not been read";
+    public bool ShowCurve => _eqSupported && _eqPreset != 240 && HasEqData && (!EqPresetDirty || _localCurve);
+    public bool HasCurveEdits => _localCurve || MasterDirty || Bands.Any(b => b.IsDirty);
+    public bool HasMasterGain => _masterSupported;
+    public string EqName => _eqSupported ? PresetName(_eqOriginal) : "Unavailable";
+    private string PresetName(int value) => EqPresets.FirstOrDefault(c => c.Value == value)?.Label ?? value.ToString();
+    public string EqHint => !IsConnected ? "Connect your Melody to see its EQ presets and user slots."
+        : !_eqSupported ? "Melody did not return a preset. Refresh to try again."
+        : _localCurve ? $"Apply changes will replace the curve in {PresetName(_eqPreset)}. Choose another slot below to change the destination."
+        : EqPresetDirty ? _eqPreset == 240 ? "Apply changes to turn off the equalizer." : $"Apply changes to load the bands for {PresetName(_eqPreset)}."
+        : !_masterSupported || !_bandCommandsSupported ? "Some EQ controls are unavailable. Refresh to read them again."
+        : _eqPreset == 240 ? "Choose a preset and apply it to load its bands, or start a flat curve in a user slot."
+        : !HasEqData ? "This preset has no active bands. Choose another preset or start a flat curve."
+        : HasCurveEdits ? $"Apply or undo your edits to {EqName} before switching presets."
+        : IsUserSlot(_eqPreset) ? $"Edit the bands below. Apply changes saves the curve to {EqName}."
+        : "Factory presets are read-only. Copy this curve to a user slot to edit it.";
+    public string EqReadSummary => _eqSupported ? $"On device: {EqName}" : "Preset unavailable";
+    private ProductFinish _finish;
+    public ProductFinish Finish
+    {
+        get => _finish;
+        set
+        {
+            if (value == _finish) return;
+            _finish = value;
+            Notify(); Notify(nameof(IsWalnut)); Notify(nameof(IsMaple));
+            SavePreferences();
+        }
+    }
+    public bool IsWalnut { get => Finish == ProductFinish.Walnut; set { if (value) Finish = ProductFinish.Walnut; } }
+    public bool IsMaple { get => Finish == ProductFinish.Maple; set { if (value) Finish = ProductFinish.Maple; } }
+    public string PreferenceError { get; private set; } = "";
+    private void SavePreferences()
+    {
+        try
+        {
+            var preferences = new { EqualizerApoQDisplay = UseApoQ, Theme = Finish.ToString() };
+            File.WriteAllText(_preferencesPath, JsonSerializer.Serialize(preferences, new JsonSerializerOptions { WriteIndented = true }));
+            PreferenceError = "";
+        }
+        catch (Exception error)
+        {
+            PreferenceError = "Preferences apply for this session only. Check that the app folder is writable.";
+            Log.Write($"Could not save app preferences: {error.Message}");
+        }
+        Notify(nameof(PreferenceError));
+    }
     public bool UseApoQ
     {
         get => _apoQ;
         set
         {
+            if (value == _apoQ) return;
             _apoQ = value;
             foreach (var band in Bands) band.SetConvention(value);
             Notify(); Notify(nameof(QColumnTitle));
-            try { File.WriteAllText(_preferencesPath, JsonSerializer.Serialize(new { EqualizerApoQDisplay = value }, new JsonSerializerOptions { WriteIndented = true })); }
-            catch (Exception e) { Log.Write($"Could not save app preference: {e.Message}"); }
+            SavePreferences();
             Log.Write($"Q display: {(value ? "EqualizerAPO shelf compatibility" : "FiiO native")}. No device writes performed.");
             AllChanged();
         }
     }
-    public string QColumnTitle => _apoQ ? "Q · APO display" : "Q · FiiO";
+    public string QColumnTitle => _apoQ ? "Q · APO" : "Q · FiiO";
 
     public MainViewModel(IMelodyConnectionFactory? connectionFactory = null, string? preferencesPath = null)
     {
         _connectionFactory = connectionFactory ?? new WindowsMelodyConnectionFactory();
         _preferencesPath = preferencesPath ?? Path.Combine(AppContext.BaseDirectory, "Melody.settings.json");
-        foreach (var definition in DeviceProfile.Settings) { var row = new SettingRow(definition); row.Changed += AllChanged; Settings.Add(row); }
-        for (int i = 0; i < 10; i++) { var row = new EqBandRow(i); row.Changed += AllChanged; Bands.Add(row); }
-        foreach (byte slot in new byte[] { 160, 161, 162 }) { var row = new SlotNameRow(slot); row.Changed += AllChanged; SlotNames.Add(row); }
+        foreach (var definition in DeviceProfile.Settings) { var row = new SettingRow(definition); row.Changed += EditsChanged; Settings.Add(row); }
+        for (int i = 0; i < 10; i++) { var row = new EqBandRow(i); row.Changed += EditsChanged; Bands.Add(row); }
+        foreach (byte slot in new byte[] { 160, 161, 162 }) { var row = new SlotNameRow(slot); row.Changed += EditsChanged; SlotNames.Add(row); }
         try
         {
             if (File.Exists(_preferencesPath))
             {
                 using var document = JsonDocument.Parse(File.ReadAllText(_preferencesPath));
+                if (document.RootElement.TryGetProperty("Theme", out var finish) && finish.ValueKind == JsonValueKind.String &&
+                    Enum.TryParse<ProductFinish>(finish.GetString(), out var savedFinish) && Enum.IsDefined(savedFinish))
+                    _finish = savedFinish;
                 _apoQ = document.RootElement.TryGetProperty("EqualizerApoQDisplay", out var property) && property.GetBoolean();
                 foreach (var band in Bands) band.SetConvention(_apoQ);
             }
@@ -151,10 +215,11 @@ public sealed class MainViewModel : Observable
     public async Task RunAsync(string action, Func<Task> work, bool showErrors = true)
     {
         if (IsBusy) return;
-        IsBusy = true; Status = action;
+        _showResult = false; IsBusy = true; OperationFailed = false; Status = action;
         try { await work(); }
         catch (OperationCanceledException)
         {
+            OperationFailed = true;
             Status = _refreshRequired
                 ? "Operation interrupted after a device write may have started. Read the device to check its current state."
                 : "Operation cancelled. Read the device again to check its current state.";
@@ -162,6 +227,7 @@ public sealed class MainViewModel : Observable
         catch (Exception e)
         {
             Log.Write($"ERROR: {e}");
+            OperationFailed = true;
             Status = e.Message;
             if (e is IOException or TimeoutException) Log.Write("Earlier verified changes remain applied. Unverified values remain pending; refresh before retrying.");
             if (showErrors) MessageBox.Show(e.Message, "Melody Control", MessageBoxButton.OK, MessageBoxImage.Warning);
@@ -173,7 +239,7 @@ public sealed class MainViewModel : Observable
     {
         await DisconnectInternalAsync();
         _client = await _connectionFactory.ConnectAsync(Log, _lifetime.Token);
-        if (_client is null) { Status = "No Melody found. Connect it via USB, then try Connect again."; return; }
+        if (_client is null) { OperationFailed = true; Status = "No Melody found. Check the USB cable and try again."; return; }
         try
         {
             FirmwareVersion = await _client.GetVersionAsync(_lifetime.Token);
@@ -181,8 +247,9 @@ public sealed class MainViewModel : Observable
             await ReadAllAsync();
             if (!IsConnected) throw new IOException("Melody disconnected before its initial settings read completed.");
             _refreshRequired = false;
+            OperationFailed = false;
             AllChanged();
-            Status = "Settings read from Melody. Edits will remain local until Apply.";
+            Status = "Edits stay on this PC until you apply them.";
         }
         catch { await DisconnectInternalAsync(); throw; }
     }
@@ -214,6 +281,7 @@ public sealed class MainViewModel : Observable
             var value = await client.GetSettingAsync(22, _lifetime.Token);
             if (!EqPresets.Any(x => x.Value == value)) throw new InvalidDataException("Unknown EQ preset returned by Melody.");
             _eqOriginal = _eqPreset = value; _eqSupported = true; _masterOwner = _eqPreset;
+            if (IsUserSlot(value)) { _targetSlot = value; Notify(nameof(TargetSlot)); }
         }
         catch (Exception e) when (e is InvalidDataException or TimeoutException) { _eqSupported = false; Log.Write(e.Message); }
         try
@@ -250,7 +318,7 @@ public sealed class MainViewModel : Observable
         catch (Exception e) when (e is IOException or TimeoutException)
         {
             Log.Write($"Connection status: {e.Message}");
-            await DisconnectInternalAsync(preservePending: true); Status = "Melody disconnected or stopped responding. Reconnect and select Connect.";
+            await DisconnectInternalAsync(preservePending: true); OperationFailed = true; Status = "Melody disconnected or stopped responding. Reconnect and select Connect.";
         }
     }
     public async Task PollQuietlyAsync()
@@ -268,7 +336,7 @@ public sealed class MainViewModel : Observable
     public void NewCurve(bool copy)
     {
         if (!CanCreateCurve) return;
-        if (copy && (!HasEqData || EqPresetDirty || _localCurve))
+        if (copy && !CanCopyCurve)
             throw new InvalidDataException("Apply the staged preset selection before copying its curve.");
         Protocol.ValidateSlot(TargetSlot);
         var defaults = new[] { 31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000 };
@@ -436,12 +504,18 @@ public sealed class MainViewModel : Observable
             Status = "Read the device to verify its current settings before discarding pending edits.";
             return;
         }
+        OperationFailed = false;
         foreach (var row in Settings) row.Revert();
-        foreach (var row in Bands) row.Revert();
         foreach (var row in SlotNames) row.Revert();
+        RevertCurve();
+        Status = "Edits discarded. Device settings are unchanged.";
+    }
+    private void RevertCurve()
+    {
+        foreach (var row in Bands) row.Revert();
         _localCurve = false; _eqPreset = _eqOriginal; _masterGain = _masterOriginal; _masterGainText = _masterOriginal.ToString(CultureInfo.InvariantCulture);
         _masterPending = false; _masterOwner = _eqOriginal;
-        Notify(nameof(EqPreset)); Notify(nameof(MasterGain)); Notify(nameof(MasterGainText)); AllChanged(); Status = "Pending edits discarded. Device settings were not changed.";
+        Notify(nameof(EqPreset)); Notify(nameof(MasterGain)); Notify(nameof(MasterGainText)); AllChanged();
     }
     public void LoadPreset(string path)
     {
@@ -475,6 +549,7 @@ public sealed class MainViewModel : Observable
         if (document.Bands is not null && userCurve)
         {
             _localCurve = true;
+            _targetSlot = target; Notify(nameof(TargetSlot));
             foreach (var band in document.Bands) Bands[band.Index].Stage(band);
         }
         if (document.MasterGain.HasValue && userCurve)
@@ -486,8 +561,10 @@ public sealed class MainViewModel : Observable
         }
         if (document.SlotNames is not null)
             foreach (var (slot, name) in document.SlotNames) SlotNames.Single(s => s.Slot == slot).Name = name;
-        Notify(nameof(EqPreset)); Notify(nameof(MasterGain)); Notify(nameof(MasterGainText)); AllChanged(); Status = $"Loaded “{document.Name}” as pending edits. Review, then Apply.";
-        if (hasCurve && !userCurve) Status += " Factory/off curve parameters are managed by Melody; only their preset selection is staged.";
+        Notify(nameof(EqPreset)); Notify(nameof(MasterGain)); Notify(nameof(MasterGainText)); AllChanged();
+        var message = HasPending ? $"Loaded “{document.Name}”. Review the edits before applying." : "The preset matches the current device settings.";
+        if (hasCurve && !userCurve) message += " Melody manages factory and inactive curves. Only the selection was staged.";
+        ShowResult(message);
         Log.Write($"Staged local preset {Path.GetFileName(path)}. No writes performed.");
     }
     public void SavePreset(string path)
@@ -513,7 +590,8 @@ public sealed class MainViewModel : Observable
         var bands = HasEqData && userCurve && curveBelongsToSelection ? Bands.Select(b => b.TryBuild(out var value, out var error) ? value! : throw new InvalidDataException(error)).ToArray() : null;
         var master = _masterSupported && userCurve && (curveBelongsToSelection || MasterDirty && _masterOwner == _eqPreset) ? _masterGain : (double?)null;
         var document = new PresetDocument(1, DeviceProfile.Model, Path.GetFileNameWithoutExtension(path), settings, _eqSupported ? _eqPreset : null, master, bands, SlotNames.Where(s => s.Supported).ToDictionary(s => s.Slot, s => s.Name));
-        document.Save(path); Status = "Preset saved to file. Device values and Q remain in FiiO units.";
+        document.Save(path);
+        ShowResult($"Preset saved to {Path.GetFileName(path)}.");
     }
     public async Task ResetAsync()
     {
@@ -527,7 +605,7 @@ public sealed class MainViewModel : Observable
             Status = "Factory-reset command may have been sent, but delivery was not confirmed. Reconnect and select Connect to read the device.";
             throw new IOException(Status, error);
         }
-        await DisconnectInternalAsync(); Status = "Factory-reset command sent. Reconnect and select Connect to read the resulting settings.";
+        await DisconnectInternalAsync(); ShowResult("Factory-reset command sent. Reconnect Melody to check its settings.");
     }
     private async Task DisconnectInternalAsync(bool preservePending = false)
     {
@@ -551,6 +629,7 @@ public sealed class MainViewModel : Observable
     public string CaptureSummary() => $"Connection: {ConnectionLabel}\nFirmware: {FirmwareVersion}\nFormat: {SampleRate}\nSupported controls: {Settings.Count(s => s.Supported)}/{Settings.Count}\nEQ data: {HasEqData}\nPending: {PendingCount}\nStatus: {Status}\n\n{Log.ExportText()}";
     private void AllChanged()
     {
-        foreach (var property in new[] { nameof(CanInteract), nameof(CanConnect), nameof(CanApply), nameof(HasPending), nameof(NeedsRefresh), nameof(ConnectionLabel), nameof(ConnectionDetail), nameof(VolumeSummary), nameof(GainSummary), nameof(UsbSummary), nameof(VolumeMaximum), nameof(PendingCount), nameof(PendingSummary), nameof(EqPresetDirty), nameof(EqSupported), nameof(EqCanSelect), nameof(MasterDirty), nameof(HasEqData), nameof(EqEditable), nameof(MasterEditable), nameof(CanCopyCurve), nameof(CanCreateCurve), nameof(EqHint), nameof(EqReadSummary) }) Notify(property);
+        UpdatePresentation();
+        foreach (var property in new[] { nameof(CanInteract), nameof(CanConnect), nameof(CanApply), nameof(CanDiscard), nameof(HasPending), nameof(NeedsRefresh), nameof(ConnectionLabel), nameof(ConnectionDetail), nameof(VolumeSummary), nameof(GainSummary), nameof(UsbSummary), nameof(VolumeMaximum), nameof(PendingCount), nameof(PendingSummary), nameof(EqPresetDirty), nameof(EqSupported), nameof(EqCanSelect), nameof(MasterDirty), nameof(HasEqData), nameof(EqEditable), nameof(MasterEditable), nameof(CanCopyCurve), nameof(CanCreateCurve), nameof(EqHint), nameof(EqReadSummary) }) Notify(property);
     }
 }

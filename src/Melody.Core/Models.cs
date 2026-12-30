@@ -19,18 +19,18 @@ public static class DeviceProfile
     private static Choice[] Toggle() => [new(0, "Off"), new(1, "On")];
     public static readonly SettingDefinition[] Settings =
     [
-        new(2, "Device volume", "Hardware volume; its range follows the selected volume mode.", "Sound", [], 0, 120),
-        new(12, "Volume mode", "Choose the number of hardware volume steps.", "Sound", [new(0, "60 steps · A"), new(1, "120 steps · B")]),
-        new(4, "Gain", "Output gain for your connected headphones.", "Sound", [new(0, "High"), new(1, "Low")]),
-        new(7, "Channel balance", "Negative values favor the left channel; positive values favor the right.", "Sound", [], -12, 12),
+        new(2, "Device volume", "Adjust the output level on Melody.", "Sound", [], 0, 120),
+        new(12, "Volume mode", "Choose how many steps the volume control uses.", "Sound", [new(0, "60 steps · A"), new(1, "120 steps · B")]),
+        new(4, "Gain", "High gain increases headphone output.", "Sound", [new(0, "High"), new(1, "Low")]),
+        new(7, "Channel balance", "Move left or right. Enter 0 to center.", "Sound", [], -12, 12),
         new(3, "DAC filter", "Digital reconstruction filter.", "Sound", [new(0, "Fast roll-off · low latency"), new(1, "Fast roll-off · phase compensated"), new(2, "Slow roll-off · low latency"), new(3, "Slow roll-off · phase compensated"), new(4, "Non-oversampling")]),
-        new(5, "DAC operating class", "Class AB or power-efficient Class H.", "Sound", [new(0, "Class AB"), new(1, "Class H")]),
-        new(50, "DRE", "Dynamic range enhancement.", "Sound", Toggle()),
-        new(8, "S/PDIF output", "Digital coaxial output.", "Device", Toggle()),
-        new(6, "LED", "Device indicator control exposed by the Android reference.", "Device", Toggle()),
-        new(18, "Microphone detection", "Headset microphone detection.", "Device", Toggle()),
-        new(13, "Button mode", "Hardware button / HID behavior.", "Device", [new(0, "Mode A"), new(1, "Mode B")]),
-        new(32, "USB audio mode", "Changing USB mode can interrupt audio and reconnect the device.", "Device", [new(0, "UAC 1.0"), new(1, "UAC 2.0")], Disruptive: true)
+        new(5, "DAC operating class", "Class H uses less power.", "Sound", [new(0, "Class AB"), new(1, "Class H")]),
+        new(50, "DRE", "Enable dynamic range enhancement.", "Sound", Toggle()),
+        new(8, "S/PDIF output", "Send digital audio over coaxial cable.", "Device", Toggle()),
+        new(6, "LED", "Control the indicator light on Melody.", "Device", Toggle()),
+        new(18, "Microphone detection", "Detect a connected headset microphone.", "Device", Toggle()),
+        new(13, "Button mode", "Choose how the hardware buttons behave.", "Device", [new(0, "Mode A"), new(1, "Mode B")]),
+        new(32, "USB audio mode", "Changing modes may interrupt playback and reconnect Melody. You’ll be asked to confirm.", "Device", [new(0, "UAC 1.0"), new(1, "UAC 2.0")], Disruptive: true)
     ];
     public static readonly Choice[] EqPresets = [new(240,"EQ off"), new(0,"Jazz"), new(1,"Pop"), new(2,"Rock"), new(3,"Dance"), new(4,"R&B"), new(5,"Classical"), new(6,"Hip-hop"), new(160,"USER1"), new(161,"USER2"), new(162,"USER3")];
     public static readonly Choice[] EqFilters = [new(0,"Peaking"), new(1,"Low shelf"), new(2,"High shelf"), new(3,"Band pass"), new(4,"Low pass"), new(5,"High pass"), new(6,"All pass")];

@@ -1,0 +1,53 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <SolidColorBrush x:Key="CanvasBrush" Color="#F7F4EF" />
+    <SolidColorBrush x:Key="NavigationBrush" Color="#F0EBE5" />
+    <SolidColorBrush x:Key="PanelBrush" Color="#FFFEFC" />
+    <SolidColorBrush x:Key="ControlBrush" Color="#F8F5F1" />
+    <SolidColorBrush x:Key="BorderBrush" Color="#DED7CF" />
+    <SolidColorBrush x:Key="FieldBorderBrush" Color="#C8BDB0" />
+    <SolidColorBrush x:Key="TextBrush" Color="#2C2620" />
+    <SolidColorBrush x:Key="MutedBrush" Color="#655C53" />
+    <SolidColorBrush x:Key="LabelBrush" Color="#75695D" />
+    <SolidColorBrush x:Key="AccentBrush" Color="#764E2C" />
+    <SolidColorBrush x:Key="AccentSoftBrush" Color="#EDDECA" />
+    <SolidColorBrush x:Key="WarningBrush" Color="#95420D" />
+    <SolidColorBrush x:Key="ErrorBrush" Color="#AC302B" />
+    <SolidColorBrush x:Key="ButtonBrush" Color="#F4EEE6" />
+    <SolidColorBrush x:Key="ButtonBorderBrush" Color="#CFC4B7" />
+    <SolidColorBrush x:Key="HoverBrush" Color="#E6DED4" />
+    <SolidColorBrush x:Key="HoverVeilBrush" Color="#0D392008" />
+    <SolidColorBrush x:Key="PressedVeilBrush" Color="#1C392008" />
+    <SolidColorBrush x:Key="OnAccentBrush" Color="#FFFBF5" />
+    <SolidColorBrush x:Key="FocusBrush" Color="#402611" />
+    <SolidColorBrush x:Key="SelectionBrush" Color="#B68146" />
+    <SolidColorBrush x:Key="FieldHoverBrush" Color="#877461" />
+    <SolidColorBrush x:Key="ErrorSurfaceBrush" Color="#FCEBE8" />
+    <SolidColorBrush x:Key="ErrorBorderBrush" Color="#E3B0A7" />
+    <SolidColorBrush x:Key="PopupBrush" Color="#FFFEFC" />
+    <SolidColorBrush x:Key="TrackBrush" Color="#C0B7AB" />
+    <SolidColorBrush x:Key="KnobBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="SegmentBorderBrush" Color="#C4A17E" />
+    <SolidColorBrush x:Key="ScrollBrush" Color="#B8AA9A" />
+    <SolidColorBrush x:Key="ScrollHoverBrush" Color="#998571" />
+    <SolidColorBrush x:Key="BannerBorderBrush" Color="#D5C2A9" />
+    <SolidColorBrush x:Key="BannerTextBrush" Color="#625142" />
+    <SolidColorBrush x:Key="SilverSoftBrush" Color="#E8E5E1" />
+    <SolidColorBrush x:Key="SilverBrush" Color="#5D584E" />
+    <SolidColorBrush x:Key="BlueSoftBrush" Color="#E2E9EC" />
+    <SolidColorBrush x:Key="BlueBrush" Color="#425F6F" />
+    <SolidColorBrush x:Key="ConnectedBrush" Color="#186292" />
+    <SolidColorBrush x:Key="GraphGridBrush" Color="#E4DAD0" />
+    <SolidColorBrush x:Key="GraphZeroBrush" Color="#BFA88E" />
+    <SolidColorBrush x:Key="BrandInkBrush" Color="#302F2D" />
+    <LinearGradientBrush x:Key="BrandBrush" StartPoint="0,0" EndPoint="1,0.8">
+        <GradientStop Color="#FCFBF6" Offset="0" />
+        <GradientStop Color="#CEC9C2" Offset="0.55" />
+        <GradientStop Color="#AFAAA4" Offset="1" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="BannerBrush" StartPoint="0,0.3" EndPoint="1,0.7">
+        <GradientStop Color="#FAF0E1" Offset="0" />
+        <GradientStop Color="#EFDDC6" Offset="0.52" />
+        <GradientStop Color="#E3CEB4" Offset="1" />
+    </LinearGradientBrush>
+</ResourceDictionary>
