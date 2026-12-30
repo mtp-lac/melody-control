@@ -2,7 +2,6 @@ using Melody.Core;
 using System.Text.Json;
 
 var log = new DiagnosticLog();
-log.Changed += () => { };
 var root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../"));
 var output = args.SkipWhile(a => a != "--output").Skip(1).FirstOrDefault() ?? Path.Combine(root, "docs/hardware-readback.json");
 Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(output))!);
