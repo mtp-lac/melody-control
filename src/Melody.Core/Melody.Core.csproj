@@ -1,3 +1,4 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup><TargetFramework>net10.0</TargetFramework><DebugType>embedded</DebugType></PropertyGroup>
+  <ItemGroup><InternalsVisibleTo Include="Melody.Tests" /></ItemGroup>
 </Project>

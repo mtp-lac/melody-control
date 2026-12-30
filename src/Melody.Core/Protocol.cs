@@ -57,7 +57,8 @@ public static class Protocol
         if (length > 55 || frame.Length < length + 8) return false;
         bool checkedTrailer = frame[length + 7] == 0xEE && Crc(frame[..(length + 6)]) == frame[length + 6];
         // Version replies contain three numeric bytes and omit CRC/EE. Remaining buffer bytes can be stale.
-        bool zeroTrailer = allowZeroTrailer && frame[4] == 11 && length == 3 && report.Length == ReportLength;
+        bool zeroTrailer = allowZeroTrailer && frame[4] == 11 && length == 3 && report.Length == ReportLength &&
+            frame[6] <= 99 && frame[7] <= 99 && frame[8] <= 99;
         // Firmware 1.3.0 inserts an additional EE after a slot's fixed eight-character name.
         bool nameTrailer = allowZeroTrailer && frame[4] == 48 && length == 9 && frame.Length >= length + 9 &&
             frame[length + 6] == 0xEE && frame[length + 8] == 0xEE && Crc(frame[..(length + 7)]) == frame[length + 7];

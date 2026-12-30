@@ -20,12 +20,39 @@ public sealed class MelodyClient(IReportTransport transport, DiagnosticLog log) 
             }
             // Melody firmware uses its own response counter, rather than echoing our sequence.
             // Serialize requests and additionally match band / slot selectors where present.
-            var response = await transport.ExchangeAsync(report, f => f.Command == command && f.Operation == operation &&
-                (command is not (21 or 48) || payload is { Length: > 0 } && f.Payload.Length > 0 && f.Payload[0] == payload[0]), cancellationToken).ConfigureAwait(false);
+            byte[] response;
+            try
+            {
+                response = await transport.ExchangeAsync(report, f => f.Command == command && f.Operation == operation &&
+                    (command is not (21 or 48) || payload is { Length: > 0 } && f.Payload.Length > 0 && f.Payload[0] == payload[0]), cancellationToken).ConfigureAwait(false);
+            }
+            catch (TimeoutException)
+            {
+                await ResynchronizeAfterTimeoutAsync(command, cancellationToken).ConfigureAwait(false);
+                throw;
+            }
             if (!Protocol.TryDecodeReply(response, out var frame)) throw new InvalidDataException("Invalid Melody response.");
             return frame!.Payload;
         }
         finally { _gate.Release(); }
+    }
+    private async Task ResynchronizeAfterTimeoutAsync(byte timedOutCommand, CancellationToken cancellationToken)
+    {
+        // A GET that timed out may still have a reply in flight. Send a different
+        // read-only command and consume its reply: any late reply from the timed-out
+        // command is rejected by the probe's command predicate, and the probe advances
+        // the transport's response counter before the next user request.
+        byte probeCommand = timedOutCommand == 11 ? (byte)9 : (byte)11;
+        try
+        {
+            var probe = Protocol.Encode(Operation.Get, _sequence++, probeCommand, []);
+            await transport.ExchangeAsync(probe, f => f.Operation == Operation.Get && f.Command == probeCommand, cancellationToken).ConfigureAwait(false);
+            log.Write($"Resynchronized after command {timedOutCommand} timeout with read-only probe {probeCommand}.");
+        }
+        catch (Exception error) when (error is TimeoutException or IOException)
+        {
+            log.Write($"Could not resynchronize after command {timedOutCommand} timeout: {error.Message}");
+        }
     }
     public async Task<int> GetSettingAsync(byte command, CancellationToken token = default) => Protocol.ScalarValue(command, await RequestAsync(Operation.Get, command, cancellationToken: token).ConfigureAwait(false));
     public async Task SetSettingVerifiedAsync(byte command, int value, CancellationToken token = default)
@@ -60,7 +87,8 @@ public sealed class MelodyClient(IReportTransport transport, DiagnosticLog log) 
         Protocol.ValidateSlot(slot);
         var result = await RequestAsync(Operation.Get, 48, [slot], token).ConfigureAwait(false);
         if (result.Length == 0 || result[0] != slot) throw new InvalidDataException("EQ name reply does not match the requested slot.");
-        return new UTF8Encoding(false, true).GetString(result, 1, result.Length - 1).TrimEnd('\0');
+        try { return new UTF8Encoding(false, true).GetString(result, 1, result.Length - 1).TrimEnd('\0'); }
+        catch (DecoderFallbackException error) { throw new InvalidDataException("EQ slot name is not valid UTF-8.", error); }
     }
     public async Task SetSlotNameVerifiedAsync(byte slot, string name, CancellationToken token = default)
     {
