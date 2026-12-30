@@ -10,13 +10,14 @@ namespace Melody.Control;
 public sealed class MainViewModel : Observable
 {
     private MelodyClient? _client;
+    private readonly IMelodyConnectionFactory _connectionFactory;
     private readonly CancellationTokenSource _lifetime = new();
     private bool _busy, _connected, _localCurve, _apoQ;
     private int _eqPreset = 240, _eqOriginal = 240;
     private double _masterGain, _masterOriginal;
     private bool _eqSupported, _masterSupported, _bandCommandsSupported;
     private string _status = "Connect your Melody to read its settings.", _version = "—", _sampleRate = "—";
-    private readonly string _preferencesPath = Path.Combine(AppContext.BaseDirectory, "Melody.settings.json");
+    private readonly string _preferencesPath;
     public DiagnosticLog Log { get; } = new();
     public ObservableCollection<SettingRow> Settings { get; } = [];
     public ObservableCollection<EqBandRow> Bands { get; } = [];
@@ -78,8 +79,10 @@ public sealed class MainViewModel : Observable
     }
     public string QColumnTitle => _apoQ ? "Q · APO display" : "Q · FiiO";
 
-    public MainViewModel()
+    public MainViewModel(IMelodyConnectionFactory? connectionFactory = null, string? preferencesPath = null)
     {
+        _connectionFactory = connectionFactory ?? new WindowsMelodyConnectionFactory();
+        _preferencesPath = preferencesPath ?? Path.Combine(AppContext.BaseDirectory, "Melody.settings.json");
         foreach (var definition in DeviceProfile.Settings) { var row = new SettingRow(definition); row.Changed += AllChanged; Settings.Add(row); }
         for (int i = 0; i < 10; i++) { var row = new EqBandRow(i); row.Changed += AllChanged; Bands.Add(row); }
         foreach (byte slot in new byte[] { 160, 161, 162 }) { var row = new SlotNameRow(slot); row.Changed += AllChanged; SlotNames.Add(row); }
@@ -115,15 +118,14 @@ public sealed class MainViewModel : Observable
     public async Task ConnectAsync()
     {
         await DisconnectInternalAsync();
-        var devices = await Task.Run(MelodyDevices.Enumerate, _lifetime.Token);
-        if (devices.Count == 0) { Status = "No Melody found. Connect it via USB, then try Connect again."; return; }
-        if (devices.Count > 1) throw new IOException("More than one Melody was found. Connect one Melody at a time.");
-        _client = new(new WindowsHidTransport(devices[0], Log), Log);
+        _client = await _connectionFactory.ConnectAsync(Log, _lifetime.Token);
+        if (_client is null) { Status = "No Melody found. Connect it via USB, then try Connect again."; return; }
         try
         {
             FirmwareVersion = await _client.GetVersionAsync(_lifetime.Token);
             IsConnected = true;
             await ReadAllAsync();
+            if (!IsConnected) throw new IOException("Melody disconnected before its initial settings read completed.");
             Status = "Settings read from Melody. Edits will remain local until Apply.";
         }
         catch { await DisconnectInternalAsync(); throw; }
@@ -271,14 +273,26 @@ public sealed class MainViewModel : Observable
             Status = "Changing USB mode. Waiting for Melody…";
             await client.RequestAsync(Operation.Set, 32, [(byte)desired], _lifetime.Token);
             await DisconnectInternalAsync();
+            bool usbModeVerified = false;
             for (int i = 0; i < 12; i++)
             {
                 await Task.Delay(600, _lifetime.Token);
-                if ((await Task.Run(MelodyDevices.Enumerate, _lifetime.Token)).Count == 0) continue;
-                try { await ConnectAsync(); if (Settings.Single(s => s.Definition.Command == 32).Original != desired) throw new IOException("USB mode did not verify after reconnecting."); break; }
-                catch (IOException) when (i < 11) { }
+                try
+                {
+                    await ConnectAsync();
+                    if (!IsConnected) continue;
+                    if (Settings.Single(s => s.Definition.Command == 32).Original != desired)
+                        throw new IOException("USB mode did not verify after reconnecting.");
+                    usbModeVerified = true;
+                    break;
+                }
+                catch (Exception error) when (error is IOException or TimeoutException)
+                {
+                    Log.Write($"USB reconnect attempt {i + 1}: {error.Message}");
+                    await DisconnectInternalAsync();
+                }
             }
-            if (!IsConnected) throw new IOException("USB mode was sent, but Melody has not reconnected. Reconnect it and select Connect to verify.");
+            if (!usbModeVerified) throw new IOException("USB mode was sent but could not be verified. Reconnect Melody and select Connect to read its current mode.");
         }
         else
         {

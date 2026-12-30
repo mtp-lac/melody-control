@@ -5,6 +5,7 @@ using Melody.Control;
 
 var failures = new List<string>(); int count = 0;
 void Check(string name, Action action) { count++; try { action(); Console.WriteLine("PASS " + name); } catch (Exception e) { failures.Add(name + ": " + e.Message); Console.WriteLine("FAIL " + name + ": " + e.Message); } }
+async Task CheckAsync(string name, Func<Task> action) { count++; try { await action(); Console.WriteLine("PASS " + name); } catch (Exception e) { failures.Add(name + ": " + e.Message); Console.WriteLine("FAIL " + name + ": " + e); } }
 void Assert(bool condition, string message = "Assertion failed") { if (!condition) throw new Exception(message); }
 void Throws<T>(Action action) where T : Exception { try { action(); } catch (T) { return; } throw new Exception("Expected " + typeof(T).Name); }
 
@@ -122,6 +123,7 @@ try
 }
 catch (Exception e) { failures.Add(e.Message); Console.WriteLine("FAIL client workflow: " + e); }
 
+await WorkflowChecks.ConnectionsAsync(CheckAsync);
 Console.WriteLine($"\n{count - failures.Count}/{count} checks passed.");
 foreach (var failure in failures) Console.WriteLine(failure);
 return failures.Count == 0 ? 0 : 1;
