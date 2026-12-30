@@ -1,0 +1,35 @@
+name: Build Windows portable app
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+
+      - name: Install .NET 10 SDK
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Test and package Windows x64 app
+        shell: pwsh
+        run: ./build.ps1
+
+      - name: Upload portable application and checksums
+        uses: actions/upload-artifact@v7
+        with:
+          name: Melody-Control-win-x64
+          path: |
+            dist/Melody-Control-win-x64.zip
+            dist/SHA256SUMS.txt
+          if-no-files-found: error
