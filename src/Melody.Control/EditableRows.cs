@@ -223,6 +223,15 @@ public sealed class EqBandRow(int index) : Observable
         catch (InvalidDataException) { return false; }
     }
     public void Read(EqBand band) { _original = band; Set(band); }
+    internal void MovePoint(int frequency, double gain)
+    {
+        if (_frequency == frequency && _gain == gain) return;
+        _frequency = frequency;
+        _gain = gain;
+        _frequencyText = frequency.ToString(CultureInfo.InvariantCulture);
+        _gainText = gain.ToString(CultureInfo.InvariantCulture);
+        Touch();
+    }
     public void Stage(EqBand band) { Set(band); }
     private void Set(EqBand band)
     {

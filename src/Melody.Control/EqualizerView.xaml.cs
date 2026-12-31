@@ -1,5 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
+using Melody.Core;
+using Microsoft.Win32;
 
 namespace Melody.Control;
 
@@ -12,7 +14,8 @@ public partial class EqualizerView : UserControl
         {
             if (Editors.ItemContainerGenerator.ContainerFromItem(row) is not ContentPresenter container) return;
             container.BringIntoView();
-            if (Model.EqEditable && container.ContentTemplate?.FindName("GainInput", container) is TextBox input)
+            string field = row.Filter <= 2 ? "GainInput" : "FrequencyInput";
+            if (Model.EqEditable && container.ContentTemplate?.FindName(field, container) is TextBox input)
             {
                 input.Focus();
                 input.SelectAll();
@@ -20,6 +23,25 @@ public partial class EqualizerView : UserControl
         };
     }
     private MainViewModel Model => (MainViewModel)DataContext;
+
+    private void ImportEq_Click(object sender, RoutedEventArgs e)
+    {
+        var owner = Window.GetWindow(this);
+        var picker = new OpenFileDialog
+        {
+            Title = "Import Equalizer APO or AutoEQ filters",
+            Filter = "EQ text files (*.txt, *.cfg, *.conf)|*.txt;*.cfg;*.conf|All files (*.*)|*.*"
+        };
+        if (picker.ShowDialog(owner) != true) return;
+        try
+        {
+            var curve = EqImport.Load(picker.FileName);
+            var preview = new EqImportPreview(curve, picker.SafeFileName, Model.TargetSlot, Model.HasCurveEdits || Model.EqPresetDirty)
+            { Owner = owner };
+            if (preview.ShowDialog() == true) Model.ImportCurve(curve);
+        }
+        catch (Exception error) { MessageBox.Show(owner, error.Message, "Cannot import EQ", MessageBoxButton.OK, MessageBoxImage.Warning); }
+    }
 
     private void NewCurve_Click(object sender, RoutedEventArgs e)
     {

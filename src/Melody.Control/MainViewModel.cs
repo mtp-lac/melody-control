@@ -130,6 +130,7 @@ public sealed partial class MainViewModel : Observable
     public bool ShowCurve => _eqSupported && _eqPreset != 240 && HasEqData && (!EqPresetDirty || _localCurve);
     public bool HasCurveEdits => _localCurve || MasterDirty || Bands.Any(b => b.IsDirty);
     public bool HasMasterGain => _masterSupported;
+    public double PreviewMasterGain => !_masterSupported ? 0 : MasterError.Length == 0 ? _masterGain : double.NaN;
     public string EqName => _eqSupported ? PresetName(_eqOriginal) : "Unavailable";
     private string PresetName(int value) => EqPresets.FirstOrDefault(c => c.Value == value)?.Label ?? value.ToString();
     public string EqHint => !IsConnected ? "Connect your Melody to see its EQ presets and user slots."
@@ -338,14 +339,26 @@ public sealed partial class MainViewModel : Observable
         if (!CanCreateCurve) return;
         if (copy && !CanCopyCurve)
             throw new InvalidDataException("Apply the staged preset selection before copying its curve.");
+        var values = copy ? Bands.Select(b => b.TryBuild(out var value, out var error) ? value! : throw new InvalidDataException(error)).ToArray()
+            : EqBand.FlatCurve();
+        StageCurve(values, copy ? _masterGain : 0);
+    }
+
+    public void ImportCurve(EqImport curve)
+    {
+        if (!CanCreateCurve) throw new InvalidOperationException("Connect to a Melody with editable EQ before importing.");
+        StageCurve(curve.Bands, curve.MasterGain);
+    }
+
+    private void StageCurve(EqBand[] values, double masterGain)
+    {
         Protocol.ValidateSlot(TargetSlot);
-        var defaults = new[] { 31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000 };
-        EqBand[] values;
-        if (copy)
-        {
-            values = Bands.Select(b => b.TryBuild(out var value, out var error) ? value! : throw new InvalidDataException(error)).ToArray();
-        }
-        else { values = defaults.Select((f, i) => new EqBand(i, f, 0, 1, 0)).ToArray(); _masterGain = 0; _masterGainText = "0"; }
+        Protocol.GainPayload(masterGain);
+        if (values.Length != Bands.Count || values.Where((b, i) => b.Index != i).Any())
+            throw new InvalidDataException("A curve must contain ten bands in slot order.");
+        foreach (var value in values) value.Validate();
+        _masterGain = masterGain;
+        _masterGainText = masterGain.ToString(CultureInfo.InvariantCulture);
         _masterPending = _masterSupported && _masterGain != _masterOriginal;
         _masterOwner = TargetSlot;
         _localCurve = true; _eqPreset = TargetSlot;

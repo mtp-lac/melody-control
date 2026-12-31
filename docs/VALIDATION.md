@@ -6,6 +6,8 @@ The Windows build runs protocol and editing tests against a recorded read-only f
 
 The WPF smoke test runs with `--simulate`. It renders the production views at standard and compact sizes, exercises Walnut and Maple, and checks volume controls, switches, pending edits, undo, validation and discard. It checks that previewing and discarding edits sends no setting writes. Results and screenshots go to `.build/ui/`.
 
+EQ tests cover combined response, all seven filter shapes, Q and master gain, text parsing, precision, limits, unsupported commands and writing an imported curve to a simulated user slot. The WPF checks exercise the plot’s gesture handlers, including drag limits, click selection, horizontal-only pass filters and read-only factory curves. They render the import preview and check staging with a simulated DAC. They do not automate the Windows file picker or physical mouse capture.
+
 ## Physical device evidence
 
 Earlier read-only testing on Windows x64 identified a SNOWSKY Melody running firmware 1.3.0. All 12 scalar settings, the firmware version, audio format, EQ selection, master gain and three slot names were readable. With EQ off, all ten bands returned inactive values. The recorded reports are in [hardware-readback.log](hardware-readback.log).

@@ -11,5 +11,5 @@ public sealed class DiagnosticLog
         while (_entries.Count > 1500) _entries.TryDequeue(out _);
     }
     public string Text => string.Join(Environment.NewLine, _entries);
-    public string ExportText() => $"Melody Control 1.0.0 | {DateTimeOffset.Now:O}\n{Environment.OSVersion} | {System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture}\n\n{Text}\n";
+    public string ExportText() => $"Melody Control 1.1.0 | {DateTimeOffset.Now:O}\n{Environment.OSVersion} | {System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture}\n\n{Text}\n";
 }

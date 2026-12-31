@@ -72,6 +72,7 @@ public sealed class SmokeApp : Application
             window.SelectTab(3); await Task.Delay(150); Capture(window, Path.Combine(output, "gui-device.png"));
             window.SelectTab(5); window.Model.UpdateLog(); await Task.Delay(150); Capture(window, Path.Combine(output, "gui-log.png"));
             window.SelectTab(2); await Task.Delay(250); Capture(window, Path.Combine(output, "gui-eq-current.png"));
+            if (simulate) await CheckEqualizer(window, device, output, result);
             window.Model.NewCurve(false);
             window.Model.Bands[0].Filter = 1; window.Model.Bands[0].QText = "1.41";
             int pending = window.Model.PendingCount;
@@ -113,6 +114,58 @@ public sealed class SmokeApp : Application
             window.Model.Revert(); await window.Model.ShutdownAsync();
             Shutdown(exitCode);
         }
+    }
+
+    private static async Task CheckEqualizer(MainWindow window, SimulatedDevice device, string output, Dictionary<string, object?> result)
+    {
+        var model = window.Model;
+        var plot = Descendants<BandPlot>(window.Content).Single();
+        var row = model.Bands[5];
+        Point Center() => new(34 + (plot.ActualWidth - 56) * Math.Log10(row.Frequency / 20d) / 3,
+            10 + (plot.ActualHeight - 36) * (12 - (row.Filter <= 2 ? row.Gain : 0)) / 24);
+        void Drag(double dx, double dy)
+        {
+            var start = Center();
+            if (!plot.BeginGesture(start)) throw new Exception("Point could not be selected");
+            plot.FinishGesture(start + new Vector(dx, dy));
+            Layout(window);
+        }
+        int selected = 0;
+        plot.BandSelected += r => selected = r.Number;
+        Drag((plot.ActualWidth - 56) / 3, -(plot.ActualHeight - 36) / 4);
+        result["dragUpdatesBand"] = selected == 0 && row.Frequency == 10000 && row.Gain == 6 && model.CanApply &&
+            Descendants<TextBox>(window.Content).Single(t => AutomationProperties.GetName(t) == "Band 6 gain").Text == "6";
+        Drag(4000, -4000);
+        result["dragLimits"] = row.Frequency == 20000 && row.Gain == 12;
+        row.Filter = 5;
+        Capture(window, Path.Combine(output, "gui-eq-high-pass.png"));
+        Drag(-4000, 2000);
+        result["passDrag"] = row.Frequency == 20 && row.Gain == 12 && selected == 0;
+        model.Revert();
+        Layout(window);
+        Drag(1, 1);
+        result["clickFindsRow"] = selected == 6 && !model.HasPending;
+        var curve = EqImport.Parse("""
+            Preamp: -4.5 dB
+            Filter 1: ON LSC Fc 95 Hz Gain 7.4 dB Q 0.71
+            Filter 2: ON PK Fc 1200.6 Hz Gain -3.25 dB Q 1.4
+            Filter 3: ON HSC Fc 8500 Hz Gain 13 dB Q 0.7
+            """);
+        var preview = new EqImportPreview(curve, "AutoEQ ParametricEQ.txt", model.TargetSlot, true);
+        Capture(preview, Path.Combine(output, "gui-eq-import.png"), 690, 740);
+        result["importPreview"] = !model.HasPending && Descendants<TextBlock>(preview.Content).Any(t => t.Text.Contains("Capped gain"));
+        preview.Close();
+        model.ImportCurve(curve);
+        Capture(window, Path.Combine(output, "gui-eq-imported.png"));
+        result["importPlot"] = plot.MasterGain == -4.5 && model.CanApply && model.PendingCount == 1;
+        model.Revert();
+        device.Values[22] = 0;
+        await model.ReadAllAsync();
+        Layout(window);
+        Drag(50, -25);
+        result["factoryReadOnly"] = model.EqPreset == 0 && !plot.Editable && row.Frequency == 1000 && row.Gain == 0 && !model.HasPending;
+        device.Values[22] = 160;
+        await model.ReadAllAsync();
     }
 
     private static void CheckEditors(MainWindow window, string output, Dictionary<string, object?> result)

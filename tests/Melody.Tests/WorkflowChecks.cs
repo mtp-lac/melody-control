@@ -61,6 +61,32 @@ internal static class WorkflowChecks
     }
     public static async Task EqAsync(Func<string, Func<Task>, Task> check)
     {
+        await check("EQ text import stages one undoable curve and verifies the retargeted slot on Apply", async () =>
+        {
+            var device = new SimulatedDevice { BandsFollowPreset = true };
+            var vm = Create(new SimulatedConnections(device));
+            try
+            {
+                await vm.ConnectAsync();
+                vm.TargetSlot = 161;
+                vm.SlotNames[0].Name = "KEEP";
+                vm.Settings.Single(s => s.Definition.Command == 6).Value = 1;
+                var curve = EqImport.Parse("Preamp: -2.6 dB\nFilter: ON LSC Fc 100 Hz Gain 3 dB Q 1");
+                vm.ImportCurve(curve);
+                Assert(vm.EqPreset == 161 && vm.MasterGain == -2.6 && vm.PendingCount == 3, "Import destination or edit count");
+                vm.PendingChanges.Single(c => c.Title.StartsWith("Save curve")).Undo();
+                Assert(vm.EqPreset == 240 && vm.PendingCount == 2 && vm.SlotNames[0].Name == "KEEP", "Undo lost unrelated edits");
+                vm.NewCurve(false);
+                vm.Bands[1].QText = "bad";
+                vm.ImportCurve(curve);
+                vm.TargetSlot = 162;
+                Assert(vm.CanApply && device.Writes.Count == 0 && vm.Bands[0].DeviceQ == "1.41", "Invalid staged curve or premature write");
+                await vm.ApplyAsync();
+                Assert(device.PresetBands[162].SequenceEqual(curve.Bands) && device.PresetMasters[162] == -2.6, "Wrong saved curve");
+                Assert(!vm.HasPending && vm.SlotNames[0].Name == "KEEP" && device.Values[6] == 1, "Apply or verification failed");
+            }
+            finally { await vm.ShutdownAsync(); }
+        });
         await check("unsupported preset capabilities reject the complete import before staging", async () =>
         {
             foreach (byte unsupported in new byte[] { 21, 22, 23, 48 })

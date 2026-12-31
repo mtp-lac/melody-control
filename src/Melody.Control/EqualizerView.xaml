@@ -30,7 +30,9 @@
                                       AutomationProperties.Name="Target user slot" />
                         </StackPanel>
                         <Button Content="New flat curve" Click="NewCurve_Click" IsEnabled="{Binding CanCreateCurve}" Margin="0,9,10,0" />
-                        <Button Content="Copy curve to slot" Click="CopyCurve_Click" IsEnabled="{Binding CanCopyCurve}" Margin="0,9,0,0" />
+                        <Button Content="Copy curve to slot" Click="CopyCurve_Click" IsEnabled="{Binding CanCopyCurve}" Margin="0,9,10,0" />
+                        <Button Content="Import EQ…" Click="ImportEq_Click" IsEnabled="{Binding CanCreateCurve}" Margin="0,9,0,0"
+                                ToolTip="Preview an Equalizer APO or AutoEQ text file for the target slot" />
                     </WrapPanel>
                 </Border>
             </StackPanel>
@@ -41,8 +43,19 @@
                     <Grid>
                         <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                         <StackPanel Margin="0,0,12,0" VerticalAlignment="Center">
-                            <TextBlock Text="Band gain" FontSize="16" FontWeight="SemiBold" />
-                            <TextBlock Style="{StaticResource Caption}" Margin="0,3,0,0" Text="Select a point to jump to its band." />
+                            <TextBlock Text="Band gain and response" FontSize="16" FontWeight="SemiBold" />
+                            <TextBlock Margin="0,3,0,0">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock" BasedOn="{StaticResource Caption}">
+                                        <Setter Property="Text" Value="Click a point to find its band. Copy to a user slot to edit." />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding EqEditable}" Value="True">
+                                                <Setter Property="Text" Value="Drag for frequency and gain. Pass filters move horizontally. Click to find a band." />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
                         </StackPanel>
                         <StackPanel Orientation="Horizontal" Grid.Column="1" VerticalAlignment="Center" Visibility="{Binding HasMasterGain, Converter={StaticResource BoolVisibility}}">
                             <TextBlock Text="Master gain" VerticalAlignment="Center" FontSize="13" />
@@ -51,9 +64,11 @@
                             <TextBlock Text="dB" Style="{StaticResource Muted}" VerticalAlignment="Center" />
                         </StackPanel>
                     </Grid>
-                    <local:BandPlot x:Name="Plot" Bands="{Binding Bands}" Height="165" Margin="0,14,0,0" AutomationProperties.Name="Gain by band frequency"
+                    <local:BandPlot x:Name="Plot" Bands="{Binding Bands}" Editable="{Binding EqEditable}" MasterGain="{Binding PreviewMasterGain}"
+                                    Focusable="True" Height="182" Margin="0,14,0,0" AutomationProperties.Name="Band gains and estimated EQ response"
                                     Line="{DynamicResource AccentBrush}" TextColor="{DynamicResource MutedBrush}" GridColor="{DynamicResource GraphGridBrush}"
                                     ZeroColor="{DynamicResource GraphZeroBrush}" Surface="{DynamicResource PanelBrush}" />
+                    <TextBlock Style="{StaticResource Caption}" Margin="0,6,0,0" Text="Line shows estimated response at 48 kHz with master gain. Arrows mark levels beyond ±12 dB." />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource Card}" Margin="0,16,0,0" Padding="16,14" Grid.IsSharedSizeScope="True">
@@ -81,7 +96,7 @@
                                             <ColumnDefinition Width="1.5*" /><ColumnDefinition Width="Auto" SharedSizeGroup="NativeQ" />
                                         </Grid.ColumnDefinitions>
                                         <TextBlock x:Name="BandNumber" Text="{Binding Number}" FontWeight="SemiBold" VerticalAlignment="Center" Foreground="{DynamicResource MutedBrush}" />
-                                        <TextBox Grid.Column="1" Text="{Binding FrequencyText, UpdateSourceTrigger=PropertyChanged, ValidatesOnDataErrors=True}"
+                                        <TextBox x:Name="FrequencyInput" Grid.Column="1" Text="{Binding FrequencyText, UpdateSourceTrigger=PropertyChanged, ValidatesOnDataErrors=True}"
                                                  Margin="0,0,10,0" AutomationProperties.Name="{Binding Number, StringFormat=Band {0} frequency}" />
                                         <TextBox x:Name="GainInput" Grid.Column="2" Text="{Binding GainText, UpdateSourceTrigger=PropertyChanged, ValidatesOnDataErrors=True}"
                                                  Margin="0,0,10,0" AutomationProperties.Name="{Binding Number, StringFormat=Band {0} gain}" />

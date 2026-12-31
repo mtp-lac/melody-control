@@ -39,6 +39,9 @@ public static class DeviceProfile
 
 public sealed record EqBand(int Index, int Frequency, double Gain, double Q, int Filter)
 {
+    public static EqBand[] FlatCurve() => new[] { 31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000 }
+        .Select((hz, i) => new EqBand(i, hz, 0, 1, 0)).ToArray();
+
     public void Validate()
     {
         if (Index is < 0 or > 9 || Frequency is < 20 or > 20000 || !double.IsFinite(Gain) || Gain is < -12 or > 12 || !double.IsFinite(Q) || Q is < 0.25 or > 8 || Filter is < 0 or > 6)

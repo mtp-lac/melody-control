@@ -96,6 +96,7 @@ public sealed partial class MainViewModel
         if (ReviewOpen && !HasPending) ReviewOpen = false;
         Notify(nameof(PendingChanges)); Notify(nameof(SoundPending)); Notify(nameof(EqPending)); Notify(nameof(DevicePending));
         Notify(nameof(HasErrors)); Notify(nameof(CanSavePreset)); Notify(nameof(MasterError)); Notify(nameof(HasMasterGain));
+        Notify(nameof(PreviewMasterGain));
         Notify(nameof(HasCurveEdits)); Notify(nameof(ShowCurve)); Notify(nameof(EqName)); Notify(nameof(ShowFooter));
         Notify(nameof(FooterMessage)); Notify(nameof(ConnectLabel)); Notify(nameof(ConnectionAction)); Notify(nameof(IsDisconnected)); Notify(nameof(OperationFailed));
     }

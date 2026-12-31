@@ -5,7 +5,7 @@
     <UseWPF>true</UseWPF>
     <AssemblyName>Melody Control</AssemblyName>
     <ApplicationIcon>Melody.ico</ApplicationIcon>
-    <Version>1.0.0</Version>
+    <Version>1.1.0</Version>
     <Description>Native Windows settings control for SNOWSKY Melody</Description>
     <PublishSingleFile>true</PublishSingleFile>
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
@@ -14,4 +14,5 @@
   </PropertyGroup>
   <ItemGroup><ProjectReference Include="../Melody.Core/Melody.Core.csproj" /></ItemGroup>
   <ItemGroup><Resource Include="Melody.png" /></ItemGroup>
+  <ItemGroup><InternalsVisibleTo Include="Melody.UiSmoke" /></ItemGroup>
 </Project>

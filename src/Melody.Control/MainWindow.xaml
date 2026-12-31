@@ -402,7 +402,7 @@
                         <TextBlock Text="About Melody Control" Style="{StaticResource SectionTitle}" Margin="0,24,0,12" />
                         <Border Style="{StaticResource Card}">
                             <StackPanel>
-                                <TextBlock Text="Melody Control 1.0.0   ·   Windows x64" FontWeight="SemiBold" />
+                                <TextBlock Text="Melody Control 1.1.0   ·   Windows x64" FontWeight="SemiBold" />
                                 <TextBlock Text="App preferences are saved on this PC and never change your DAC. Device controls, EQ, presets and diagnostics work offline. Logs stay local unless you export and share them." Style="{StaticResource Muted}" Margin="0,8,0,0" />
                             </StackPanel>
                         </Border>

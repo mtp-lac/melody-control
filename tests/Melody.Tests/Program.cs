@@ -125,6 +125,7 @@ catch (Exception e) { failures.Add(e.Message); Console.WriteLine("FAIL client wo
 
 await WorkflowChecks.ConnectionsAsync(CheckAsync);
 PresetValidationChecks.Run(Check);
+EqualizerChecks.Run(Check);
 await WorkflowChecks.EqAsync(CheckAsync);
 await WorkflowChecks.StateFixesAsync(CheckAsync);
 await PresentationChecks.RunAsync(CheckAsync);
