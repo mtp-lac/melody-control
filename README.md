@@ -9,9 +9,9 @@ Melody Control is an independent, portable Windows 10/11 x64 app for the SNOWSKY
 - Import Equalizer APO and AutoEQ filter files into three user slots, with a preview of rounding and device limits.
 - Copy factory presets to a user slot and choose FiiO or Equalizer APO shelf Q display.
 - Review or undo pending edits and verify applied changes against the device.
-- Save and load local preset files.
+- Save Melody presets as JSON and load presets from `.json` or `.txt` files.
 - Check firmware and audio format, configure USB and hardware controls, and export diagnostic logs.
-- Choose a dark Walnut or light Maple theme inspired by the two device finishes.
+- Follow Windows app mode automatically or choose Walnut (dark) or Maple (light).
 
 ## Build
 

@@ -4,8 +4,10 @@ using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Threading;
+using Melody.Core;
 using Microsoft.Win32;
 
 namespace Melody.Control;
@@ -45,6 +47,21 @@ public partial class MainWindow : Window
         };
         Closing += ClosingAsync;
     }
+    protected override void OnSourceInitialized(EventArgs e)
+    {
+        base.OnSourceInitialized(e);
+        ((HwndSource)PresentationSource.FromVisual(this)).AddHook(OnWindowMessage);
+        Model.RefreshTheme();
+    }
+
+    private IntPtr OnWindowMessage(IntPtr hwnd, int message, IntPtr wParam, IntPtr lParam, ref bool handled)
+    {
+        const int WM_SETTINGCHANGE = 0x001A, WM_THEMECHANGED = 0x031A;
+        if (message is WM_SETTINGCHANGE or WM_THEMECHANGED && Model.FollowWindowsTheme)
+            Dispatcher.InvokeAsync(Model.RefreshTheme);
+        return IntPtr.Zero;
+    }
+
     private ResourceDictionary? _palette;
     private void ApplyFinish()
     {
@@ -100,8 +117,28 @@ public partial class MainWindow : Window
     }
     private void LoadPreset_Click(object sender, RoutedEventArgs e)
     {
-        var dialog = new OpenFileDialog { Title = "Load Melody preset", Filter = "Melody preset (*.melody.json)|*.melody.json|JSON files (*.json)|*.json" };
+        var dialog = new OpenFileDialog
+        {
+            Title = "Load preset",
+            Filter = "Supported presets (*.json, *.txt)|*.json;*.txt|Melody presets (*.json)|*.json|Text presets (*.txt)|*.txt"
+        };
         if (dialog.ShowDialog(this) != true) return;
+        if (Path.GetExtension(dialog.FileName).Equals(".txt", StringComparison.OrdinalIgnoreCase))
+        {
+            try
+            {
+                if (EqImport.LoadTextPreset(dialog.FileName) is { } curve)
+                {
+                    if (EqImportPreview.ShowForImport(this, Model, curve, dialog.SafeFileName)) Model.ReviewOpen = true;
+                    return;
+                }
+            }
+            catch (Exception error)
+            {
+                MessageBox.Show(this, error.Message, "Cannot load preset", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+        }
         if (Model.HasPending && MessageBox.Show(this, "Loading a preset may replace pending values. Continue?", "Load preset", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return;
         _ = Model.RunAsync("Loading preset…", () =>
         {

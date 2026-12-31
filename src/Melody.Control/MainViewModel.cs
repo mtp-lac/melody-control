@@ -144,26 +144,79 @@ public sealed partial class MainViewModel : Observable
         : IsUserSlot(_eqPreset) ? $"Edit the bands below. Apply changes saves the curve to {EqName}."
         : "Factory presets are read-only. Copy this curve to a user slot to edit it.";
     public string EqReadSummary => _eqSupported ? $"On device: {EqName}" : "Preset unavailable";
-    private ProductFinish _finish;
+    private readonly Func<ProductFinish?> _readWindowsFinish;
+    private ProductFinish _manualFinish, _finish;
+    private bool _followWindowsTheme = true;
+    public bool FollowWindowsTheme
+    {
+        get => _followWindowsTheme;
+        set
+        {
+            if (_followWindowsTheme == value) return;
+            _followWindowsTheme = value;
+            Notify();
+            RefreshTheme();
+            SavePreferences();
+        }
+    }
+
+    private static ProductFinish? ReadWindowsFinish()
+    {
+        const string key = @"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize";
+        try
+        {
+            return Microsoft.Win32.Registry.GetValue(key, "AppsUseLightTheme", null) switch
+            {
+                0 => ProductFinish.Walnut,
+                1 => ProductFinish.Maple,
+                _ => null
+            };
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.Security.SecurityException)
+        {
+            return null;
+        }
+    }
+
+    public void RefreshTheme()
+    {
+        var next = FollowWindowsTheme ? _readWindowsFinish() ?? _manualFinish : _manualFinish;
+        if (_finish == next) return;
+        _finish = next;
+        Notify(nameof(Finish)); Notify(nameof(IsWalnut)); Notify(nameof(IsMaple));
+    }
+
     public ProductFinish Finish
     {
         get => _finish;
         set
         {
-            if (value == _finish) return;
-            _finish = value;
-            Notify(); Notify(nameof(IsWalnut)); Notify(nameof(IsMaple));
+            if (FollowWindowsTheme || value == _manualFinish) return;
+            _manualFinish = value;
+            RefreshTheme();
             SavePreferences();
         }
     }
     public bool IsWalnut { get => Finish == ProductFinish.Walnut; set { if (value) Finish = ProductFinish.Walnut; } }
     public bool IsMaple { get => Finish == ProductFinish.Maple; set { if (value) Finish = ProductFinish.Maple; } }
+    private bool _showDiagnostics;
+    public bool ShowDiagnostics
+    {
+        get => _showDiagnostics;
+        set
+        {
+            if (_showDiagnostics == value) return;
+            _showDiagnostics = value;
+            Notify();
+            SavePreferences();
+        }
+    }
     public string PreferenceError { get; private set; } = "";
     private void SavePreferences()
     {
         try
         {
-            var preferences = new { EqualizerApoQDisplay = UseApoQ, Theme = Finish.ToString() };
+            var preferences = new { EqualizerApoQDisplay = UseApoQ, Theme = _manualFinish.ToString(), FollowWindowsTheme, ShowDiagnostics };
             File.WriteAllText(_preferencesPath, JsonSerializer.Serialize(preferences, new JsonSerializerOptions { WriteIndented = true }));
             PreferenceError = "";
         }
@@ -190,8 +243,10 @@ public sealed partial class MainViewModel : Observable
     }
     public string QColumnTitle => _apoQ ? "Q · APO" : "Q · FiiO";
 
-    public MainViewModel(IMelodyConnectionFactory? connectionFactory = null, string? preferencesPath = null)
+    public MainViewModel(IMelodyConnectionFactory? connectionFactory = null, string? preferencesPath = null,
+        Func<ProductFinish?>? readWindowsFinish = null)
     {
+        _readWindowsFinish = readWindowsFinish ?? ReadWindowsFinish;
         _connectionFactory = connectionFactory ?? new WindowsMelodyConnectionFactory();
         _preferencesPath = preferencesPath ?? Path.Combine(AppContext.BaseDirectory, "Melody.settings.json");
         foreach (var definition in DeviceProfile.Settings) { var row = new SettingRow(definition); row.Changed += EditsChanged; Settings.Add(row); }
@@ -204,12 +259,17 @@ public sealed partial class MainViewModel : Observable
                 using var document = JsonDocument.Parse(File.ReadAllText(_preferencesPath));
                 if (document.RootElement.TryGetProperty("Theme", out var finish) && finish.ValueKind == JsonValueKind.String &&
                     Enum.TryParse<ProductFinish>(finish.GetString(), out var savedFinish) && Enum.IsDefined(savedFinish))
-                    _finish = savedFinish;
+                    _manualFinish = savedFinish;
+                if (document.RootElement.TryGetProperty(nameof(FollowWindowsTheme), out var follow))
+                    _followWindowsTheme = follow.ValueKind != JsonValueKind.False;
+                _showDiagnostics = document.RootElement.TryGetProperty(nameof(ShowDiagnostics), out var diagnostics)
+                    && diagnostics.ValueKind == JsonValueKind.True;
                 _apoQ = document.RootElement.TryGetProperty("EqualizerApoQDisplay", out var property) && property.GetBoolean();
                 foreach (var band in Bands) band.SetConvention(_apoQ);
             }
         }
         catch (Exception e) { Log.Write($"Could not read app preferences: {e.Message}"); }
+        RefreshTheme();
         Log.Write("Melody Control started. Changes are staged until Apply.");
     }
 

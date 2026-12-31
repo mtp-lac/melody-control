@@ -5,6 +5,16 @@ namespace Melody.Control;
 
 public partial class EqImportPreview : Window
 {
+    internal static bool ShowForImport(Window owner, MainViewModel model, EqImport curve, string fileName)
+    {
+        if (!model.CanCreateCurve) throw new InvalidOperationException("Connect to a Melody with editable EQ before importing.");
+        var preview = new EqImportPreview(curve, fileName, model.TargetSlot, model.HasCurveEdits || model.EqPresetDirty)
+        { Owner = owner };
+        if (preview.ShowDialog() != true) return false;
+        model.ImportCurve(curve);
+        return true;
+    }
+
     public EqImportPreview(EqImport curve, string fileName, int slot, bool replacingEdits)
     {
         InitializeComponent();

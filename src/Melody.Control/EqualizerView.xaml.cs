@@ -36,9 +36,7 @@ public partial class EqualizerView : UserControl
         try
         {
             var curve = EqImport.Load(picker.FileName);
-            var preview = new EqImportPreview(curve, picker.SafeFileName, Model.TargetSlot, Model.HasCurveEdits || Model.EqPresetDirty)
-            { Owner = owner };
-            if (preview.ShowDialog() == true) Model.ImportCurve(curve);
+            EqImportPreview.ShowForImport(owner, Model, curve, picker.SafeFileName);
         }
         catch (Exception error) { MessageBox.Show(owner, error.Message, "Cannot import EQ", MessageBoxButton.OK, MessageBoxImage.Warning); }
     }

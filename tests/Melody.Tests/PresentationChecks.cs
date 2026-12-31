@@ -1,5 +1,6 @@
 using System.IO;
 using Melody.Control;
+using Melody.Core;
 
 internal static class PresentationChecks
 {
@@ -11,7 +12,8 @@ internal static class PresentationChecks
             try
             {
                 File.WriteAllText(path, "{\"EqualizerApoQDisplay\":true}");
-                var original = new MainViewModel(new SimulatedConnections(), path);
+                var original = new MainViewModel(new SimulatedConnections(), path, () => null);
+                original.FollowWindowsTheme = false;
                 Assert(original.IsWalnut && original.UseApoQ, "Legacy preferences lost their Q setting");
                 original.IsMaple = true;
                 await original.ShutdownAsync();
@@ -23,9 +25,55 @@ internal static class PresentationChecks
                 Assert(reloaded.IsMaple && !reloaded.UseApoQ, "Q change lost the selected finish");
                 await reloaded.ShutdownAsync();
                 File.WriteAllText(path, "{\"Theme\":\"Unknown\",\"EqualizerApoQDisplay\":true}");
-                var fallback = new MainViewModel(new SimulatedConnections(), path);
+                var fallback = new MainViewModel(new SimulatedConnections(), path, () => null);
                 Assert(fallback.IsWalnut && fallback.UseApoQ, "Unrecognized finish did not fall back safely");
                 await fallback.ShutdownAsync();
+            }
+            finally { File.Delete(path); }
+        });
+        await check("Diagnostics starts hidden and remembers both switch positions", async () =>
+        {
+            string path = TempFile();
+            try
+            {
+                foreach (bool expected in new[] { false, true, false })
+                {
+                    var model = new MainViewModel(new SimulatedConnections(), path);
+                    Assert(model.ShowDiagnostics == expected, "Unexpected Diagnostics visibility");
+                    model.ShowDiagnostics = !expected;
+                    Assert(!model.HasPending, "Diagnostics changed device settings");
+                    await model.ShutdownAsync();
+                }
+            }
+            finally { File.Delete(path); }
+        });
+        await check("Windows theme changes preserve the manual finish across restarts", async () =>
+        {
+            string path = TempFile();
+            try
+            {
+                File.WriteAllText(path, "{\"Theme\":\"Maple\"}");
+                var system = ProductFinish.Walnut;
+                var model = new MainViewModel(new SimulatedConnections(), path, () => system);
+                Assert(model.FollowWindowsTheme && model.IsWalnut, "Expected Windows dark mode on startup");
+                system = ProductFinish.Maple;
+                model.RefreshTheme();
+                Assert(model.IsMaple, "Windows light mode was ignored");
+                system = ProductFinish.Walnut;
+                model.RefreshTheme();
+                model.UseApoQ = true;
+                await model.ShutdownAsync();
+                var restored = new MainViewModel(new SimulatedConnections(), path, () => system);
+                Assert(restored.IsWalnut && restored.UseApoQ, "Automatic theme or Q setting was lost");
+                restored.FollowWindowsTheme = false;
+                restored.RefreshTheme();
+                Assert(restored.IsMaple, "Manual choice was overwritten");
+                await restored.ShutdownAsync();
+                var manual = new MainViewModel(new SimulatedConnections(), path, () => system);
+                Assert(!manual.FollowWindowsTheme && manual.IsMaple, "Manual mode was lost");
+                manual.FollowWindowsTheme = true;
+                Assert(manual.IsWalnut, "Re-enabling did not read Windows mode");
+                await manual.ShutdownAsync();
             }
             finally { File.Delete(path); }
         });
@@ -104,6 +152,24 @@ internal static class PresentationChecks
             }
             finally { await vm.ShutdownAsync(); File.Delete(path); }
         });
+        await check("text presets accept Melody JSON and Equalizer APO filters", () => WithDevice(vm =>
+        {
+            string path = Path.ChangeExtension(TempFile(), ".txt");
+            try
+            {
+                Row(vm, 2).SliderValue = 31;
+                vm.SavePreset(path);
+                vm.Revert();
+                Assert(EqImport.LoadTextPreset(path) is null, "Native preset routed to EQ importer");
+                vm.LoadPreset(path);
+                Assert(Row(vm, 2).SliderValue == 31, "Native text preset lost volume");
+                File.WriteAllText(path, "Preamp: -3 dB\nFilter 1: ON PK Fc 500 Hz Gain 2 dB Q 1");
+                var curve = EqImport.LoadTextPreset(path) ?? throw new Exception("Missing EQ curve");
+                vm.ImportCurve(curve);
+                Assert(vm.MasterGain == -3 && vm.Bands[0].Frequency == 500 && vm.SoundPending, "EQ import lost edits");
+            }
+            finally { File.Delete(path); }
+        }));
         await check("import, retarget and undo keep a replacement curve together", () => WithDevice(vm =>
         {
             string path = TempFile();

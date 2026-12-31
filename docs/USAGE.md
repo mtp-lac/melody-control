@@ -25,22 +25,26 @@ The points show individual settings. The line estimates the combined magnitude r
 
 ### Import an Equalizer APO or AutoEQ file
 
-1. Connect Melody. In **Equalizer**, choose a **Target slot** from USER1 through USER3 and select **Import EQ…**. Choose a local text file such as AutoEQ’s `ParametricEQ.txt` or `FixedBandEQ.txt`.
+1. Connect Melody. In **Equalizer**, choose a **Target slot** from USER1 through USER3. Use **Load preset…** or **Import EQ…** to open a text file such as AutoEQ’s `ParametricEQ.txt` or `FixedBandEQ.txt`.
 2. Review the resulting curve, bands and adjustments. Frequency is rounded to whole Hz, gain to 0.1 dB and FiiO Q to 0.01. The preview warns when values are capped at 20–20,000 Hz, ±12 dB or FiiO Q 0.25–8. Check headroom if a negative preamp is capped.
 3. **Stage curve** replaces pending EQ selection and curve edits. Slot names and unrelated edits stay intact. **Cancel** leaves the editor unchanged. Use **Review** to undo the staged curve or **Apply changes** to save all pending edits and activate the selected slot.
 
 The importer reads one optional `Preamp` (default 0 dB) and up to ten active `Filter` lines in file order. It skips `OFF` entries and `#` comments and fills unused bands with flat peaking filters. It accepts PK/PEQ, LS/LSC, HS/HSC, BP, LP/LPQ, HP/HPQ and AP, using Fc in Hz, Gain in dB for peaks and shelves, and Q. Peaks and all-pass require Q. Other filters default to 1/√2 when Q is omitted. Shelf Q is converted from Equalizer APO units regardless of the display preference.
 
-Files over 1 MiB, unsupported commands, malformed active lines, more than ten active filters and files with no active filters are rejected. For GraphicEQ, bandwidth or slope syntax, convolution, channel routing or includes, export a standalone parametric filter file first. **Load preset** continues to open Melody JSON files.
+Files over 1 MiB, unsupported commands, malformed active lines, more than ten active filters and files with no active filters are rejected. For GraphicEQ, bandwidth or slope syntax, convolution, channel routing or includes, export a standalone parametric filter file first.
+
+**Load preset…** also accepts native Melody JSON presets saved with either a `.json` or `.txt` extension.
 
 ## App settings
 
-Choose **Walnut** or **Maple** under **Appearance**. The app saves the finish and shelf Q display preference in `Melody.settings.json` alongside the executable. Neither setting writes to the DAC.
+By default, Melody Control follows Windows app mode, switching to **Walnut** for dark mode and **Maple** for light mode. Under **App settings → Appearance**, turn off **Follow Windows theme** to restore your last manual choice or pick a different theme. The app saves these preferences and the shelf Q display setting in `Melody.settings.json` alongside the executable. These settings never write to the DAC.
 
 FiiO Q is the default. The EqualizerAPO option divides low and high shelf Q by √2 for display and converts edits back automatically. Other filter types retain their native Q. Preset files store FiiO units. Acoustic equivalence on firmware 1.3.0 has not been verified.
 
 ## Troubleshooting
 
-**Diagnostics** lets you export the local USB log. **Device** opens FiiO’s official updater website or locates the installer folder. The app does not install firmware. **Advanced** contains a separately confirmed factory reset. A reset can erase device settings and user curves immediately.
+The **Diagnostics** tab is hidden by default. Turn on **App settings → Troubleshooting → Show Diagnostics tab** to view and export the local USB log. Hiding the tab leaves local logging enabled.
+
+**Device** opens FiiO’s official updater website or locates the installer folder. The app does not install firmware. **Advanced** contains a separately confirmed factory reset. A reset can erase device settings and user curves immediately.
 
 Device reads have been tested on firmware 1.3.0. Setting writes, USB changes and reset have been tested only with simulated hardware. EQ persistence after power loss remains unverified. Start with a low listening level.

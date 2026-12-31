@@ -16,12 +16,21 @@ public sealed record EqImport(EqBand[] Bands, double MasterGain, int ActiveCount
         $@"^Filter\s*[0-9]*\s*:\s*ON\s+(?<type>[a-z]+)\s+Fc\s+(?<hz>{Number})\s*Hz" +
         $@"(?:\s+Gain\s+(?<gain>{Number})\s*dB)?(?:\s+Q\s+(?<q>{Number}))?$", Options);
 
-    public static EqImport Load(string path)
+    public static EqImport Load(string path) => Parse(ReadText(path));
+
+    // A .txt preset may also contain a native Melody JSON object.
+    public static EqImport? LoadTextPreset(string path)
+    {
+        var text = ReadText(path);
+        return text.AsSpan().TrimStart().StartsWith("{") ? null : Parse(text);
+    }
+
+    private static string ReadText(string path)
     {
         using var stream = File.OpenRead(path);
         if (stream.Length > 1024 * 1024) throw new InvalidDataException("Choose an EQ file no larger than 1 MiB.");
         using var reader = new StreamReader(stream, new UTF8Encoding(false, true), detectEncodingFromByteOrderMarks: true);
-        return Parse(reader.ReadToEnd());
+        return reader.ReadToEnd();
     }
 
     public static EqImport Parse(string text)

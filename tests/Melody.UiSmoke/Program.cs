@@ -50,6 +50,8 @@ public sealed class SmokeApp : Application
         result["renderMode"] = "Offscreen WPF layout; no desktop interaction";
         try
         {
+            model.FollowWindowsTheme = false;
+            model.ShowDiagnostics = false;
             model.Finish = ProductFinish.Walnut;
             model.UseApoQ = false;
             await Task.Delay(200);
@@ -70,6 +72,16 @@ public sealed class SmokeApp : Application
             result["zeroPendingAfterRead"] = window.Model.PendingCount == 0;
             window.SelectTab(1); await Task.Delay(250); Capture(window, Path.Combine(output, "gui-sound.png"));
             window.SelectTab(3); await Task.Delay(150); Capture(window, Path.Combine(output, "gui-device.png"));
+            var diagnostics = Descendants<TabItem>(window.Content).Single(t => Equals(t.Header, "Diagnostics"));
+            result["diagnosticsHidden"] = diagnostics.Visibility == Visibility.Collapsed;
+            window.SelectTab(4);
+            Capture(window, Path.Combine(output, "gui-settings-default.png"));
+            var showLog = Descendants<CheckBox>(window.Content).Single(c => AutomationProperties.GetName(c) == "Show Diagnostics tab");
+            showLog.SetCurrentValue(ToggleButton.IsCheckedProperty, true);
+            result["diagnosticsShown"] = model.ShowDiagnostics && diagnostics.Visibility == Visibility.Visible;
+            showLog.SetCurrentValue(ToggleButton.IsCheckedProperty, false);
+            result["diagnosticsHiddenAgain"] = !model.ShowDiagnostics && diagnostics.Visibility == Visibility.Collapsed;
+            showLog.SetCurrentValue(ToggleButton.IsCheckedProperty, true);
             window.SelectTab(5); window.Model.UpdateLog(); await Task.Delay(150); Capture(window, Path.Combine(output, "gui-log.png"));
             window.SelectTab(2); await Task.Delay(250); Capture(window, Path.Combine(output, "gui-eq-current.png"));
             if (simulate) await CheckEqualizer(window, device, output, result);
@@ -84,6 +96,11 @@ public sealed class SmokeApp : Application
             if (simulate)
             {
                 var maple = Descendants<RadioButton>(window.Content).Single(r => AutomationProperties.GetName(r) == "Maple, light theme");
+                var follow = Descendants<CheckBox>(window.Content).Single(c => AutomationProperties.GetName(c) == "Follow Windows theme");
+                follow.SetCurrentValue(ToggleButton.IsCheckedProperty, true);
+                result["automaticTheme"] = model.FollowWindowsTheme && !maple.IsEnabled;
+                follow.SetCurrentValue(ToggleButton.IsCheckedProperty, false);
+                result["manualTheme"] = !model.FollowWindowsTheme && maple.IsEnabled && model.IsWalnut;
                 maple.SetCurrentValue(ToggleButton.IsCheckedProperty, true);
                 Capture(window, Path.Combine(output, "gui-maple-settings.png"));
                 result["themeSwitch"] = maple.IsChecked == true && model.IsMaple;
