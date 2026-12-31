@@ -39,12 +39,6 @@
     <SolidColorBrush x:Key="ConnectedBrush" Color="#186292" />
     <SolidColorBrush x:Key="GraphGridBrush" Color="#E4DAD0" />
     <SolidColorBrush x:Key="GraphZeroBrush" Color="#BFA88E" />
-    <SolidColorBrush x:Key="BrandInkBrush" Color="#302F2D" />
-    <LinearGradientBrush x:Key="BrandBrush" StartPoint="0,0" EndPoint="1,0.8">
-        <GradientStop Color="#FCFBF6" Offset="0" />
-        <GradientStop Color="#CEC9C2" Offset="0.55" />
-        <GradientStop Color="#AFAAA4" Offset="1" />
-    </LinearGradientBrush>
     <LinearGradientBrush x:Key="BannerBrush" StartPoint="0,0.3" EndPoint="1,0.7">
         <GradientStop Color="#FAF0E1" Offset="0" />
         <GradientStop Color="#EFDDC6" Offset="0.52" />

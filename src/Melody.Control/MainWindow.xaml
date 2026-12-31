@@ -61,10 +61,7 @@
                             <Grid>
                                 <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
                                 <StackPanel Orientation="Horizontal" Margin="9,23,0,25">
-                                    <Border Background="{DynamicResource BrandBrush}" Width="33" Height="33" CornerRadius="10">
-                                        <Path Stroke="{DynamicResource BrandInkBrush}" StrokeThickness="2.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
-                                              HorizontalAlignment="Center" VerticalAlignment="Center" Data="M1,9 V13 M6,4 V18 M11,1 V21 M16,6 V16 M21,9 V13" />
-                                    </Border>
+                                    <Image Source="/Melody Control;component/Melody.png" Width="33" Height="33" RenderOptions.BitmapScalingMode="HighQuality" />
                                     <TextBlock Margin="9,0,0,1" FontSize="16" VerticalAlignment="Center"><Run FontWeight="Bold">Melody</Run><Run Text="&#x2009;Control" /></TextBlock>
                                 </StackPanel>
                                 <StackPanel Grid.Row="1">

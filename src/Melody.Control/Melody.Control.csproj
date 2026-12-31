@@ -13,4 +13,5 @@
     <DebugType>embedded</DebugType>
   </PropertyGroup>
   <ItemGroup><ProjectReference Include="../Melody.Core/Melody.Core.csproj" /></ItemGroup>
+  <ItemGroup><Resource Include="Melody.png" /></ItemGroup>
 </Project>
