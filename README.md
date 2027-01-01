@@ -4,7 +4,7 @@
 
 <h1 align="center">Melody Control</h1>
 
-Melody Control is an independent, portable Windows 10/11 x64 app for the SNOWSKY Melody USB DAC. It works offline over USB and needs no extra audio driver.
+Melody Control is an independent, portable Windows 10/11 x64 program for the SNOWSKY Melody USB DAC. It works offline over USB and needs no extra audio driver.
 
 ## Features
 
@@ -18,8 +18,6 @@ Melody Control is an independent, portable Windows 10/11 x64 app for the SNOWSKY
 - Follow Windows app mode automatically or choose Walnut (dark) or Maple (light).
 
 ## Screenshots
-
-Examples from the app's simulated UI checks. Device readings and EQ values are sample data. Click a screenshot to view it at full size.
 
 **Overview · Walnut**
 
